@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#003366" />
+<meta name="description" content="Consulta del Reglamento de Adquisiciones de UPAO (v.03): calculadora de cuantía, buscador y reglamento completo. Funciona sin conexión." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="favicon-32.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Adquisiciones UPAO" />
+<title>Reglamento de Adquisiciones · UPAO — Consulta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14233A; --navy:#003366; --navy-700:#00264D; --navy-900:#001B38;
+    --orange:#E8600A; --orange-soft:#FCEFE6; --paper:#F4F6F9; --card:#FFFFFF;
+    --line:#E3E8EF; --line-soft:#EDF0F5; --muted:#5C6B80; --muted-2:#7C8AA0;
+    --ok:#1E7A52; --ok-soft:#E7F3EC; --no:#B0392B; --no-soft:#FBECEA;
+    --sans:"Libre Franklin",-apple-system,"Segoe UI",system-ui,sans-serif;
+    --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+    --shadow:0 1px 2px rgba(20,35,58,.05),0 6px 20px -8px rgba(20,35,58,.12);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+  button{font-family:inherit}
+  ::selection{background:var(--orange-soft)}
+  .app{display:flex;flex-direction:column;min-height:100vh}
+
+  /* ===== Masthead ===== */
+  .masthead{background:linear-gradient(180deg,var(--navy),var(--navy-900));color:#fff;border-bottom:3px solid var(--orange);padding-top:env(safe-area-inset-top)}
+  .masthead-inner{max-width:1180px;margin:0 auto;padding:13px 20px;display:flex;align-items:center;gap:14px}
+  .brand-badge{flex:none;width:48px;height:48px;border-radius:11px;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.5px;box-shadow:inset 0 0 0 3px var(--orange)}
+  .brand-text{display:flex;flex-direction:column;min-width:0}
+  .brand-text .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:#9FC0DF;margin-bottom:2px}
+  .brand-text h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ver-chips{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{font-family:var(--mono);font-size:10px;letter-spacing:.03em;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#DCE8F4;padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .chip.live{color:#fff;border-color:rgba(232,96,10,.6);background:rgba(232,96,10,.16)}
+  .chip.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-right:6px;vertical-align:1px}
+
+  /* ===== Tabs ===== */
+  .tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+  .tabs-inner{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:2px}
+  .tab{appearance:none;border:none;background:none;cursor:pointer;padding:14px 14px 12px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:2.5px solid transparent;display:flex;align-items:center;gap:8px;min-height:48px;transition:color .15s}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--navy);border-bottom-color:var(--orange)}
+  .tab svg{width:17px;height:17px;flex:none}
+
+  .view{max-width:1180px;margin:0 auto;padding:20px;width:100%}
+  .view[hidden]{display:none}
+
+  .asistente-grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+  @media(max-width:940px){.asistente-grid{grid-template-columns:1fr}}
+  .main-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+  /* ===== Section card ===== */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .panel-h{padding:15px 20px 13px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:11px}
+  .panel-h .ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--orange-soft);color:var(--orange);display:flex;align-items:center;justify-content:center}
+  .panel-h .ic.navy{background:#EAF1F8;color:var(--navy)}
+  .panel-h svg{width:18px;height:18px}
+  .panel-h h2{margin:0;font-size:15.5px;font-weight:700}
+  .panel-h .sub{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .panel-b{padding:18px 20px 20px}
+
+  /* ===== Calculadora ===== */
+  .calc-controls{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field.amount{flex:1;min-width:160px}
+  .field label{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .amount-input{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+  .amount-input:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,51,102,.10)}
+  .amount-input input{flex:1;border:none;outline:none;background:none;color:var(--ink);font-family:var(--mono);font-size:20px;font-weight:600;padding:11px 14px;width:100%;min-width:0}
+  .amount-input .unit{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--navy);padding:0 14px;border-left:1px solid var(--line);align-self:stretch;display:flex;align-items:center;background:#F6F9FC}
+  .seg{display:inline-flex;background:#EEF2F7;border-radius:11px;padding:3px;gap:2px}
+  .seg button{appearance:none;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:9px 16px;border-radius:9px;min-height:40px;transition:all .14s;white-space:nowrap}
+  .seg button.on{background:var(--card);color:var(--navy);box-shadow:0 1px 3px rgba(20,35,58,.12)}
+  .calc-empty{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:18px 16px;display:flex;gap:12px;align-items:center;background:#FAFCFE}
+  .calc-empty .ce-ic{flex:none;width:36px;height:36px;border-radius:9px;background:#EAF1F8;color:var(--navy);display:flex;align-items:center;justify-content:center}
+  .calc-empty .ce-ic svg{width:19px;height:19px}
+  .calc-empty .ce-tx{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .calc-empty .ce-tx b{color:var(--ink)}
+
+  .result-card{margin-top:18px;border:1px solid var(--line);border-radius:13px;overflow:hidden;animation:rise .35s cubic-bezier(.2,.7,.3,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .result-banner{padding:14px 18px;background:linear-gradient(180deg,var(--navy),var(--navy-900));color:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .result-banner .amt{font-family:var(--mono);font-size:22px;font-weight:600}
+  .result-banner .amt small{font-size:13px;opacity:.8;font-weight:500;margin-left:3px}
+  .result-banner .tipo-tag{font-size:12px;font-family:var(--mono);background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:3px 10px;border-radius:99px;text-transform:capitalize}
+  .result-rows{padding:4px 6px 8px}
+  .rrow{display:flex;gap:13px;padding:13px 12px;align-items:flex-start}
+  .rrow+.rrow{border-top:1px solid var(--line-soft)}
+  .rrow .badge{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .rrow .badge svg{width:17px;height:17px}
+  .badge.yes{background:var(--ok-soft);color:var(--ok)}
+  .badge.no{background:var(--no-soft);color:var(--no)}
+  .badge.info{background:#EAF1F8;color:var(--navy)}
+  .rrow .rc{flex:1;min-width:0}
+  .rrow .rlabel{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);font-weight:600;margin-bottom:3px}
+  .rrow .rval{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35}
+  .rrow .rmeta{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .rrow .rtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .tagpill{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:#fff}
+  .tagpill.org{color:var(--navy);border-color:#CFE0F0;background:#F0F6FC}
+  .tagpill.cad{color:var(--orange);border-color:rgba(232,96,10,.3);background:var(--orange-soft)}
+  .ref-link{font-family:var(--mono);font-size:.84em;font-weight:600;color:var(--navy);background:#E2ECF6;border:1px solid #CFE0F0;border-radius:5px;padding:1px 6px;cursor:pointer;white-space:nowrap;transition:all .12s;display:inline-block}
+  .ref-link:hover{background:var(--orange-soft);border-color:rgba(232,96,10,.4);color:var(--orange)}
+
+  /* ===== Search ===== */
+  .search-wrap{position:relative}
+  .search-wrap svg.si{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted-2);pointer-events:none}
+  .search-wrap input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:13px 44px 13px 44px;font-family:var(--sans);font-size:16px;color:var(--ink);background:var(--card);outline:none;transition:border-color .15s,box-shadow .15s}
+  .search-wrap input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,51,102,.10)}
+  .search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:#EEF2F7;color:var(--muted);cursor:pointer;width:26px;height:26px;border-radius:50%;font-size:16px;line-height:1;display:none;align-items:center;justify-content:center}
+  .topic-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+  .topic-chip{appearance:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:12.5px;color:var(--ink);cursor:pointer;transition:all .14s;min-height:36px}
+  .topic-chip:hover{border-color:var(--navy);background:#F7FAFD;color:var(--navy)}
+  .chips-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);margin:16px 2px 0}
+
+  .results{margin-top:8px}
+  .results-meta{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--muted);margin:14px 2px 12px}
+  .result{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:9px;cursor:pointer;background:var(--card);transition:border-color .14s,transform .12s,box-shadow .14s}
+  .result:hover{border-color:var(--navy);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .result .rh{display:flex;gap:9px;align-items:baseline;margin-bottom:5px;flex-wrap:wrap}
+  .result .rn{font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;background:var(--navy);padding:2px 7px;border-radius:5px}
+  .result .rn.ax{background:var(--orange)}
+  .result .rl{font-size:11px;color:var(--muted-2);font-family:var(--mono)}
+  .result .rs{font-family:var(--serif);font-size:14px;color:#3a4654;line-height:1.5}
+  .result .rs mark{background:var(--orange-soft);color:var(--ink);padding:0 2px;border-radius:3px;font-weight:600}
+  .noresults{text-align:center;color:var(--muted);padding:34px 16px;font-size:14px;line-height:1.6}
+  .empty-hint{text-align:center;color:var(--muted-2);font-size:13px;padding:22px 12px 8px;line-height:1.6}
+
+  /* ===== Reference rail ===== */
+  .rail{display:flex;flex-direction:column;gap:13px;position:sticky;top:72px}
+  @media(max-width:940px){.rail{position:static}}
+  .rail-title{display:flex;align-items:center;gap:9px;margin:2px 0 -1px}
+  .rail-title h3{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--navy)}
+  .rail-title .ln{flex:1;height:1px;background:var(--line)}
+  .rail-title .tag{font-family:var(--mono);font-size:9.5px;color:var(--muted-2)}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+  .rcard-h{padding:11px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line-soft);background:linear-gradient(180deg,#FBFCFE,#F6F9FC)}
+  .rcard-h .ix{font-family:var(--mono);font-size:10px;font-weight:600;color:#fff;background:var(--navy);padding:2px 6px;border-radius:5px}
+  .rcard-h h4{margin:0;font-size:13px;font-weight:700}
+  .rcard-b{padding:5px 6px 7px}
+  .scale-row{display:flex;gap:0;padding:8px;border-radius:9px}
+  .scale-row+.scale-row{border-top:1px solid var(--line-soft)}
+  .scale-amt{flex:none;width:102px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--navy);display:flex;align-items:center;line-height:1.3}
+  .scale-info{flex:1;min-width:0}
+  .scale-info .nm{font-size:12.5px;font-weight:700;line-height:1.3}
+  .scale-info .meta{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
+  .pill{font-family:var(--mono);font-size:9.5px;padding:1.5px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:#fff}
+  .pill.org{color:var(--navy);border-color:#CFE0F0;background:#F0F6FC}
+  .pill.cad{color:var(--orange);border-color:rgba(232,96,10,.3);background:var(--orange-soft)}
+  .mini-tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .mini-tbl td{padding:7px 9px;border-top:1px solid var(--line-soft);vertical-align:top}
+  .mini-tbl tr:first-child td{border-top:none}
+  .mini-tbl .k{font-family:var(--mono);font-size:11px;color:var(--navy);font-weight:600;white-space:nowrap;width:1%}
+  .mini-tbl .v{color:var(--ink);line-height:1.45}
+  .factlist{list-style:none;margin:0;padding:4px 6px}
+  .factlist li{display:flex;gap:9px;padding:7px 6px;font-size:12.5px;line-height:1.45;border-top:1px solid var(--line-soft)}
+  .factlist li:first-child{border-top:none}
+  .factlist .mk{flex:none;font-family:var(--mono);font-size:10px;color:#fff;background:var(--orange);border-radius:4px;padding:2px 5px;height:fit-content;margin-top:1px}
+
+  /* ===== Reglamento view ===== */
+  .reg-toolbar{display:none}
+  .reg-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+  @media(max-width:860px){.reg-grid{grid-template-columns:1fr}}
+  .reg-side{position:sticky;top:72px;display:flex;flex-direction:column;gap:12px}
+  @media(max-width:860px){.reg-side{position:static}}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);max-height:calc(100vh - 168px);overflow-y:auto;padding:6px}
+  @media(max-width:860px){.toc{max-height:none}.toc.collapsed{display:none}}
+  .toc-grp{border-radius:9px;overflow:hidden}
+  .toc-tit{display:flex;align-items:center;gap:9px;width:100%;text-align:left;cursor:pointer;border:none;background:none;padding:10px 9px;border-radius:8px;color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.3;min-height:42px;transition:background .12s}
+  .toc-tit:hover{background:#F4F8FC}
+  .toc-tit.active{background:#EEF4FA;color:var(--navy)}
+  .toc-tit .tn{font-family:var(--mono);font-size:10px;color:#fff;background:var(--navy);padding:2px 6px;border-radius:5px;flex:none;font-weight:600}
+  .toc-tit.special .tn{background:var(--orange)}
+  .toc-tit .cv{margin-left:auto;flex:none;color:var(--muted-2);transition:transform .18s}
+  .toc-tit.open .cv{transform:rotate(90deg)}
+  .toc-arts{display:none;padding:2px 4px 6px 12px;flex-direction:column;gap:1px}
+  .toc-arts.open{display:flex}
+  .toc-art{text-align:left;border:none;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:7px 8px;border-radius:7px;line-height:1.35;display:flex;gap:7px;align-items:baseline;min-height:34px;transition:background .1s,color .1s}
+  .toc-art:hover{background:#F4F8FC;color:var(--ink)}
+  .toc-art .an{font-family:var(--mono);font-size:10.5px;color:var(--navy);font-weight:600;flex:none}
+  .toc-art .at{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .toc-toggle{display:none}
+
+  .reg-content{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px 34px 40px;min-height:420px}
+  @media(max-width:560px){.reg-content{padding:22px 18px 30px}}
+  .titulo-head .tt-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);font-weight:600}
+  h2.tt{font-family:var(--serif);font-size:25px;font-weight:600;color:var(--navy);margin:5px 0 0;line-height:1.2;letter-spacing:-.01em}
+  @media(max-width:560px){h2.tt{font-size:21px}}
+  .tt-rule{height:2px;background:linear-gradient(90deg,var(--orange),transparent);margin:16px 0 26px;border-radius:2px}
+  .cap-head{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--muted);font-weight:600;text-transform:uppercase;margin:30px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .cap-head .cn{color:var(--navy)}
+  .cap-head:first-child{margin-top:0}
+  .article{display:flex;gap:16px;padding:14px 0;scroll-margin-top:74px;border-radius:10px;transition:background .3s}
+  .article+.article{border-top:1px solid var(--line-soft)}
+  .article.hl{background:var(--orange-soft);padding:14px;margin:0 -14px}
+  @media(max-width:560px){.article{gap:11px}}
+  .art-num{flex:none;width:54px}
+  .art-num .lbl{font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;background:var(--navy);padding:3px 7px;border-radius:6px;display:inline-block}
+  .article.hl .art-num .lbl{background:var(--orange)}
+  .art-body{flex:1;min-width:0;font-family:var(--serif);font-size:15.5px;line-height:1.68;color:#26333f}
+  @media(max-width:560px){.art-body{font-size:15px}}
+  .art-body p{margin:0 0 11px}
+  .art-body p:last-child{margin-bottom:0}
+  .art-body ul{margin:4px 0 11px;padding-left:4px;list-style:none}
+  .art-body ul li{position:relative;padding-left:20px;margin:5px 0}
+  .art-body ul li::before{content:"";position:absolute;left:4px;top:11px;width:6px;height:1.5px;background:var(--orange)}
+  .art-body .defn{font-weight:600;color:var(--navy)}
+  .anexo-block h3.ax-t{font-family:var(--serif);font-size:20px;color:var(--navy);font-weight:600;margin:0 0 4px}
+  .ax-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:11px;margin-top:14px;-webkit-overflow-scrolling:touch}
+  table.ax{width:100%;border-collapse:collapse;font-size:12.5px;min-width:480px}
+  table.ax th{background:var(--navy);color:#fff;font-weight:600;text-align:left;padding:10px 12px;font-size:11.5px;border-right:1px solid rgba(255,255,255,.12)}
+  table.ax td{padding:9px 12px;border-top:1px solid var(--line-soft);border-right:1px solid var(--line-soft);vertical-align:top;line-height:1.45}
+  table.ax tr:nth-child(even) td{background:#FAFBFD}
+  table.ax td:first-child{font-weight:600}
+
+  .footer{max-width:1180px;margin:0 auto;padding:18px 20px calc(28px + env(safe-area-inset-bottom));color:var(--muted-2);font-size:11.5px;line-height:1.55;width:100%}
+  .footer b{color:var(--muted)}
+
+  /* ===== Mobile ===== */
+  @media(max-width:620px){
+    .masthead-inner{padding:11px 16px;gap:11px}
+    .brand-badge{width:42px;height:42px;font-size:15px}
+    .brand-text h1{font-size:15px}
+    .ver-chips{display:none}
+    .view{padding:15px}
+    .tab{font-size:13.5px;padding:13px 11px 11px}
+    .panel-b{padding:16px}
+    .calc-controls{gap:13px}
+    .seg{width:100%}
+    .seg button{flex:1}
+    .toc-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;min-height:48px}
+    .toc-toggle svg{width:18px;height:18px;transition:transform .2s}
+    .toc-toggle.open svg{transform:rotate(180deg)}
+  }
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand-badge">UPAO</div>
+      <div class="brand-text">
+        <span class="eyebrow">Universidad Privada Antenor Orrego</span>
+        <h1>Reglamento de Adquisiciones</h1>
+      </div>
+      <div class="ver-chips">
+        <span class="chip">INS-OLOG-RG-01</span>
+        <span class="chip">Versión 03</span>
+        <span class="chip">Res. N° 260-2024-CD-UPAO</span>
+        <span class="chip live">Vigente 26/11/2024</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="tabs-inner">
+      <button class="tab active" id="tab-asistente" onclick="setView('asistente')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        Consultar
+      </button>
+      <button class="tab" id="tab-reglamento" onclick="setView('reglamento')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Reglamento completo
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===== CONSULTAR ===== -->
+  <section class="view" id="view-asistente">
+    <div class="asistente-grid">
+      <div class="main-col">
+
+        <div class="panel">
+          <div class="panel-h">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="11" y2="14"/><line x1="8" y1="18" x2="11" y2="18"/></svg></span>
+            <div>
+              <h2>Calculadora de cuantía</h2>
+              <p class="sub">Ingresa el monto estimado y obtén la ruta de adquisición</p>
+            </div>
+          </div>
+          <div class="panel-b">
+            <div class="calc-controls">
+              <div class="field amount">
+                <label for="monto">Monto estimado</label>
+                <div class="amount-input">
+                  <input id="monto" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off" oninput="onMontoInput()"/>
+                  <span class="unit">UIT</span>
+                </div>
+              </div>
+              <div class="field">
+                <label>Tipo de adquisición</label>
+                <div class="seg" id="seg-tipo">
+                  <button class="on" data-tipo="bien" onclick="setTipo('bien')">Bien</button>
+                  <button data-tipo="servicio" onclick="setTipo('servicio')">Servicio</button>
+                  <button data-tipo="obra" onclick="setTipo('obra')">Obra</button>
+                </div>
+              </div>
+            </div>
+            <div id="calc-result"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <span class="ic navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <div>
+              <h2>Buscar en el reglamento</h2>
+              <p class="sub">Escribe una pregunta, tema o palabra clave</p>
+            </div>
+          </div>
+          <div class="panel-b">
+            <div class="search-wrap">
+              <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="aq" type="text" placeholder="Ej.: ¿cuándo se exige carta fianza?" autocomplete="off" oninput="onAsk()"/>
+              <button class="search-clear" id="aq-clear" onclick="clearAsk()" aria-label="Limpiar">×</button>
+            </div>
+            <p class="chips-label">Temas frecuentes</p>
+            <div class="topic-chips" id="topic-chips"></div>
+            <div class="results" id="aq-results"><div class="empty-hint">Los resultados aparecerán aquí, ordenados por relevancia.</div></div>
+          </div>
+        </div>
+
+      </div>
+
+      <aside class="rail">
+        <div class="rail-title"><h3>Referencia operativa</h3><span class="ln"></span><span class="tag">Anexos</span></div>
+        <div class="rcard">
+          <div class="rcard-h"><span class="ix">Anexo 03</span><h4>Modalidad según cuantía</h4></div>
+          <div class="rcard-b" id="card-modalidad"></div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-h"><span class="ix">Anexo 02</span><h4>Contrato y garantías</h4></div>
+          <div class="rcard-b"><table class="mini-tbl" id="card-contrato"></table></div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-h"><span class="ix">Anexo 04</span><h4>Aprobación de órdenes</h4></div>
+          <div class="rcard-b"><table class="mini-tbl" id="card-orden"></table></div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-h"><span class="ix">Art. 109-119</span><h4>Garantías y adelantos</h4></div>
+          <div class="rcard-b"><ul class="factlist" id="card-garantias"></ul></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== REGLAMENTO ===== -->
+  <section class="view" id="view-reglamento" hidden>
+    <div class="reg-grid">
+      <div class="reg-side">
+        <div class="search-wrap">
+          <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="rq" type="text" placeholder="Buscar artículo o tema…" autocomplete="off" oninput="onRegSearch()"/>
+          <button class="search-clear" id="rq-clear" onclick="clearRegSearch()" aria-label="Limpiar">×</button>
+        </div>
+        <button class="toc-toggle" id="toc-toggle" onclick="toggleTocMobile()">
+          <span>Índice del reglamento</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <nav class="toc" id="toc"></nav>
+      </div>
+      <div class="reg-content" id="reg-content"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <b>Reglamento de Adquisiciones de la Universidad Privada Antenor Orrego — Versión 03</b>, aprobado por Resolución N° 260-2024-CD-UPAO, vigente desde el 26/11/2024.
+    Herramienta de consulta para orientación interna; ante cualquier discrepancia prevalece el documento oficial. Todos los montos se expresan en UIT. Funciona sin conexión.
+  </footer>
+</div>
+
+<script>
+const REGLAMENTO = {"titulos":[{"id":"TÍTULO PRELIMINAR","nombre":"DISPOSICIONES GENERALES","grupos":[{"capId":"","capNombre":"","articulos":[{"n":1,"parrafos":[{"lvl":0,"text":"Objeto"},{"lvl":0,"text":"El presente reglamento tiene por objeto, regular los procesos y procedimientos técnicos y administrativos sobre adquisición de bienes, prestación de servicios, consultorías y ejecución de obras, necesarios para el funcionamiento institucional de la Universidad Privada Antenor Orrego."}]},{"n":2,"parrafos":[{"lvl":0,"text":"Finalidad"},{"lvl":0,"text":"La finalidad del presente reglamento es lograr que las contrataciones en la adquisición de bienes, prestación de servicios, consultorías y ejecución de obras, se realicen con eficiencia y eficacia y, de esa manera, asegurar el normal funcionamiento de la Universidad para el logro de sus fines."}]},{"n":3,"parrafos":[{"lvl":0,"text":"Ámbito de aplicación"},{"lvl":0,"text":"El presente reglamento es de aplicación en el ámbito institucional de la Universidad Privada Antenor Orrego, en todos los procesos y procedimientos técnicos y administrativos para la adquisición de bienes, servicios, consultorías y de ejecución de obras, requeridos por las dependencias de la Universidad Privada Antenor Orrego, de la sede de Trujillo y de la filial Piura."}]},{"n":4,"parrafos":[{"lvl":0,"text":"Base normativa"},{"lvl":2,"text":"Ley N° 30220 Ley Universitaria y sus modificatorias"},{"lvl":2,"text":"Código Civil"},{"lvl":2,"text":"Estatuto Institucional"},{"lvl":2,"text":"Plan Estratégico Institucional"},{"lvl":2,"text":"Reglamento de ejecución del plan operativo y presupuesto"}]},{"n":5,"parrafos":[{"lvl":0,"text":"Definiciones"},{"lvl":1,"text":"Acta: Documento, físico o virtual, que suscriben los integrantes del Comité de Adquisiciones, en el que consta el lugar y fecha de las sesiones, relación de asistentes, los temas tratados, los debates, incidencias que se produzcan durante la reunión, los acuerdos adoptados y sus respectivas motivaciones o justificaciones."},{"lvl":1,"text":"Adquisición: Compra de bienes, prestación de servicios, consultorías y ejecución de obras."},{"lvl":1,"text":"Bases Administrativas: Documento que contiene las reglas y/o lineamientos regulatorios de los procesos de selección de proveedores, términos y condiciones de contratación. Comprende, además, los términos de referencia (en adelante TDR), especificaciones técnicas, y/o el expediente técnico en los casos que corresponda."},{"lvl":1,"text":"Bienes: objetos o productos tangibles e intangibles, que poseen valor económico."},{"lvl":1,"text":"Bienes altamente especializados: Son productos que poseen características únicas y específicas que los distinguen de otros bienes similares. Estos bienes suelen tener una calidad o propiedad que los hace especialmente valiosos y deseados por un segmento específico. Será el área usuaria, la encargada de determinar, sustentar y probar fehacientemente que el bien resulta ser altamente especializado."},{"lvl":1,"text":"Buena Pro: Acto mediante el cual se declara ganador de un proceso de selección al postor con mejor oferta técnica y económica."},{"lvl":1,"text":"Carta Fianza: Garantía otorgada por una entidad financiera a favor de la Universidad para asegurar el cumplimiento de obligaciones contractuales."},{"lvl":1,"text":"Contratista: Persona natural, jurídica o consorcio contratado para la prestación de un bien, servicio, consultorías o ejecución de obra."},{"lvl":1,"text":"Contrato: Acto jurídico celebrado entre la Universidad y el contratista, que formaliza la adquisición o contratación de bienes, servicios, consultorías o ejecución de obras."},{"lvl":1,"text":"Convocatoria: Aviso publicado en medios de comunicación, convocando a proceso de selección de proveedores para la adquisición de bienes, prestación de servicios, consultorías o ejecución de obras."},{"lvl":1,"text":"Criterios de Evaluación: Reglas establecidas en las bases administrativas para la calificación y evaluación de las propuestas técnicas y económicas."},{"lvl":1,"text":"Especificaciones Técnicas: Descripciones técnicas que contiene cantidades, magnitudes, características, calidades, etc., de los bienes, servicios, consultorías u obras a ejecutar."},{"lvl":1,"text":"Casos de Urgencia: Se consideran casos de urgencia:"},{"lvl":1,"text":"Aquellos cuya dilación implique pérdidas o riesgos para la Universidad;"},{"lvl":1,"text":"Aquellos que se deriven de eventos de causa mayor o caso fortuito; y,"},{"lvl":1,"text":"Aquellos que se deriven de situaciones de emergencia por eventos catastróficos o por una emergencia sanitaria declarada por la autoridad nacional competente."},{"lvl":0,"text":"Los riesgos y la urgencia de la adquisición de bienes o prestación de servicios deben estar debidamente identificados, justificados y sustentados documentalmente."},{"lvl":1,"text":"Monto contractual: Valor de la contratación expresado en unidades de un determinado signo monetario."},{"lvl":1,"text":"Obra: Construcción, reconstrucción, remodelación, demolición, adecuación y/o habilitación de inmuebles, tales como edificaciones, estructuras, instalaciones para abastecimiento de servicios (agua, energía eléctrica, telefonía, entre otros), excavaciones, perforaciones que requieran dirección técnica, expediente técnico, mano de obra, materiales y equipos."},{"lvl":1,"text":"Orden de Compra / Orden de Servicio: Documentos que emite y dirige la Universidad al proveedor para la adquisición de bienes o prestación de servicios, respectivamente, indicando las características técnicas de los mismos, las condiciones de contratación, etc. y comprometiéndose a pagar su valor."},{"lvl":1,"text":"Padrón de proveedores: Registro nominal de proveedores, que especifica el nombre del proveedor, sea persona natural o jurídica, domicilio, giro comercial, productos o servicios que provee."},{"lvl":1,"text":"Postor: Persona natural, jurídica o consorcio que presenta su propuesta técnica y económica en un proceso de selección para la adquisición de bienes, servicios, consultorías y ejecución de obra."},{"lvl":1,"text":"Proveedor: Persona natural o jurídica que provee de bienes y servicios a la Universidad."},{"lvl":1,"text":"Requisición: Documento físico o electrónico mediante el cual el área usuaria solicita la adquisición y/o provisión de bienes, servicios, consultorías o ejecución de obras, detallando las especificaciones técnicas, términos de referencia, expediente técnico de ser el caso."},{"lvl":1,"text":"Servicios: Prestaciones tangibles e intangibles, brindadas por un contratista."},{"lvl":1,"text":"Servicios altamente especializados: Es la provisión de asistencia o ayuda profesional en áreas específicas que requieren conocimientos y habilidades avanzadas. Estos servicios son prestados por expertos altamente capacitados y experimentados en su campo. Será el área usuaria, la encargada de determinar, sustentar y probar fehacientemente que la contratación del servicio resulta ser altamente especializado."},{"lvl":1,"text":"Términos de Referencia (TDR): Descripción de las características técnicas de los bienes, servicios u obras, objeto de las requisiciones, así como el detalle de los requisitos y condiciones técnicas necesarias para la selección de proveedor y la contratación correspondiente."},{"lvl":1,"text":"Valor Referencial: Monto estimado del bien, servicio, consultoría u obra por ejecutar, determinado sobre la base de los precios de mercado y aprobado por la Universidad."}]},{"n":6,"parrafos":[{"lvl":0,"text":"Toda adquisición que implique un proyecto de tecnología u obra que se realice conforme a las disposiciones del presente reglamento deberá contar, de manera previa, con un informe técnico de viabilidad emitido por la Dirección de Tecnología de la Información (DTI) y/o la Oficina de Gestión de Proyectos de la Universidad, según corresponda, quienes serán responsables de su adecuada elaboración, bajo responsabilidad. Además, será obligatorio que los proveedores visiten los espacios donde se instalarán los bienes objeto de la adquisición, con el propósito de evaluar y garantizar la viabilidad técnica de la implementación correspondiente."}]}]}]},{"id":"TÍTULO I","nombre":"DEL REGISTRO Y EVALUACIÓN DE PROVEEDORES","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"DEL PADRÓN DE PROVEEDORES","articulos":[{"n":7,"parrafos":[{"lvl":0,"text":"El Padrón de Proveedores, contiene el registro o inscripción de los proveedores de la UPAO, sean personas naturales o jurídicas, nacionales o extranjeras, habilitadas para contratar. El padrón debe contener una base de datos relevante y actualizada, organizada por secciones, especialidades y subespecialidades de los proveedores, para la provisión de bienes, servicios, consultorías y ejecución de obras."}]},{"n":8,"parrafos":[{"lvl":0,"text":"El órgano encargado de inscribir a los proveedores en el padrón, es la Oficina de Logística."},{"lvl":0,"text":"Asimismo, la Oficina de Logística administra y actualiza el padrón y, anualmente realiza una evaluación de los proveedores registrados, a fin de determinar su permanencia o no, en el padrón; así como de convocar e inscribir nuevos proveedores, a fin de contar con una amplia base de datos y pluralidad de proveedores, y evitar de esa manera, que las invitaciones recaigan en los mismos proveedores."},{"lvl":0,"text":"El registro y/o inscripción actualizada en el Padrón de Proveedores, es requisito indispensable para participar como postor y/o contratar con la universidad."}]},{"n":9,"parrafos":[{"lvl":0,"text":"Los requisitos mínimos para la inscripción y actualización de la base de datos de los proveedores en el padrón, son:"},{"lvl":1,"text":"Solicitud dirigida al jefe de Logística."},{"lvl":1,"text":"Nombre, denominación o razón social."},{"lvl":1,"text":"Domicilio real y fiscal."},{"lvl":1,"text":"Condición de domiciliado o no en el país."},{"lvl":1,"text":"Ficha de inscripción en el Registro Único de Contribuyente (RUC)"},{"lvl":1,"text":"Naturaleza jurídica"},{"lvl":1,"text":"Escritura de constitución e inscripción en el registro respectivo, en el caso de personas jurídicas."},{"lvl":1,"text":"Especialidad en la provisión de bienes, prestación de servicios, consultoría de obras o ejecución de obras, según corresponda."},{"lvl":1,"text":"Declaración jurada de no tener impedimento y/o inhabilitación para contratar con entidades públicas y privadas."},{"lvl":1,"text":"Declaración jurada de no registrar observaciones y/o antecedentes por incumplimiento contractual con entidades públicas y privadas."},{"lvl":1,"text":"Otros que determine la Oficina de Logística."}]},{"n":10,"parrafos":[{"lvl":0,"text":"Los proveedores que presenten información falsa, o que de cualquier manera hayan incurrido en incumplimiento de obligaciones contractuales con la Universidad, serán retirados del Padrón de Proveedores y no podrán participar en ningún proceso de selección ni de contratación."}]},{"n":11,"parrafos":[{"lvl":0,"text":"La Oficina de Logística debe mantener un registro anual y actualizado de proveedores observados por incumplimientos contractuales."}]}]},{"capId":"CAPÍTULO II","capNombre":"DE LOS IMPEDIMENTOS PARA SER PROVEEDOR Y CONTRATAR","articulos":[{"n":12,"parrafos":[{"lvl":0,"text":"Están impedidos de ser proveedores y de contratar con la Universidad:"},{"lvl":1,"text":"Los miembros asociados de la Asociación Universidad Privada Antenor Orrego, de conformidad con el Artículo 5° del Estatuto Institucional."},{"lvl":1,"text":"Las personas jurídicas cuyos integrantes, socios, participacionistas, gerentes, administradores o apoderados, sean miembros asociados de la Universidad, de conformidad con el Artículo 5° del Estatuto Institucional, o parientes de los mismos hasta el cuarto grado de parentesco por consanguinidad y segundo de afinidad."},{"lvl":1,"text":"El cónyuge, conviviente y parientes de los miembros de la Dirección de Administración, Oficina de Logística, Comité de Adquisiciones, o de sus suplentes, hasta el cuarto grado de parentesco por consanguinidad y segundo grado de parentesco por afinidad, sea como persona natural o como integrante de una persona jurídica que participa en forma directa o consorciada."},{"lvl":0,"text":"Ser integrante de una persona jurídica significa ser accionista, director, gerente o representante legal de la sociedad."},{"lvl":1,"text":"Los proveedores o sus representantes que tengan sentencia condenatoria por delitos dolosos."},{"lvl":1,"text":"Los deudores alimentarios por mandato judicial."},{"lvl":1,"text":"Las personas naturales o jurídicas inhabilitadas o suspendidas para contratar con el Estado."}]}]}]},{"id":"TÍTULO II","nombre":"ACTOS PREPARATORIOS DE LAS ADQUISICIONES","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"DEL ÁREA USUARIA","articulos":[{"n":13,"parrafos":[{"lvl":0,"text":"El área usuaria es la unidad orgánica, órgano o dependencia académica o administrativa de la Universidad que requiere o solicita la adquisición de bienes, servicios, consultorías o ejecución de obras."}]},{"n":14,"parrafos":[{"lvl":0,"text":"El área usuaria es la encargada de:"},{"lvl":1,"text":"Solicitar la adquisición y/o contratación de los bienes, servicios, consultorías u obras, para la atención de sus necesidades, adjuntando los términos de referencia y especificaciones técnicas que debe elaborar, así como los informes de viabilidad técnica que serán emitidos previamente por DTI y/o la Oficina de Gestión de Proyectos, según correspondan, tal como se encuentra establecido en el artículo N° 6 del presente reglamento."},{"lvl":1,"text":"Elaborar los Términos de Referencia (TDR) y especificaciones técnicas que serán remitidos a la Oficina de Logística, o a Rectorado para su aprobación, según corresponda."},{"lvl":1,"text":"Atender los requerimientos del Comité de Adquisiciones en la absolución de consultas técnicas que formulen los postores sobre las bases administrativas en cuanto a los términos de referencia, especificaciones técnicas y/o expediente técnico de obra, de ser el caso."},{"lvl":1,"text":"Apoyar al Comité de Adquisiciones, en la revisión con fines de evaluación, específicamente para determinar si las propuestas técnicas se encuentran alineadas a los términos de referencia, en caso lo requiera."},{"lvl":1,"text":"Emitir opinión sobre la conformidad o no, de la prestación respecto a los bienes, servicios, consultorías y obras, que fueron materia de su respectiva requisición."}]}]},{"capId":"CAPÍTULO II","capNombre":"DE LAS REQUISICIONES","articulos":[{"n":15,"parrafos":[{"lvl":0,"text":"La requisición es el documento físico o electrónico mediante el cual el área usuaria solicita la adquisición de bienes, contratación de servicios, consultorías o ejecución de obras."},{"lvl":0,"text":"En la requisición se debe indicar, en detalle, las especificaciones técnicas y adjuntar los términos de referencia (TDR) y/o expediente técnico, según corresponda, del bien, servicio, consultorías u obra, requeridos por el área usuaria."},{"lvl":0,"text":"En las requisiciones de bienes y/o servicios, que por su naturaleza y/o funcionalidad sean altamente especializados, el área usuaria puede excepcionalmente referenciar la marca, que permita a la Oficina de Logística o al CAD llevar a cabo el proceso de selección del proveedor y la respectiva contratación, conforme a los términos de referencia y especificaciones técnicas."},{"lvl":0,"text":"Toda requisición se realizará de acuerdo a las partidas presupuestarias aprobadas y previstas en el Presupuesto Anual de la Universidad."},{"lvl":0,"text":"En caso de no contar con el presupuesto necesario, el área usuaria gestionará previamente la asignación o ampliación del presupuesto, según corresponda."}]},{"n":16,"parrafos":[{"lvl":0,"text":"Las requisiciones, según su tipo y cuantía, deben ser aprobadas por las instancias correspondientes de acuerdo a lo establecido en el Anexo 01 - Cuadro de Niveles de Aprobación de Requisiciones."}]},{"n":17,"parrafos":[{"lvl":0,"text":"De acuerdo al cuadro de niveles de aprobación de requisiciones, la Oficina de Contabilidad, en el plazo máximo de un (01) día hábil de recibida la requisición, verificará el tipo de gasto, cuentas contables, programa (gasto o inversión), disponibilidad financiera y documento que autoriza el gasto; y por su parte la Oficina de Logística, en igual plazo, verificará los términos de referencia o especificaciones técnicas y el código de los bienes o servicios solicitados."}]},{"n":18,"parrafos":[{"lvl":0,"text":"Las requisiciones cuyo valor estimado no supere 23 UIT, luego de su aprobación, serán atendidas por la Oficina de Logística, en los siguientes plazos:"},{"lvl":1,"text":"Cuando la adquisición es local o nacional y no requiera elaboración de contrato (según Anexo 02), el plazo de atención es de tres (03) a cinco (05) días hábiles."},{"lvl":1,"text":"Cuando la adquisición es local o nacional y requiere elaboración de contrato (según Anexo 02), el plazo de atención es de cinco (05) a diez (10) días hábiles."},{"lvl":1,"text":"Cuando la adquisición es internacional, requiera o no contrato (según Anexo 02), los plazos se sujetarán a la oferta del proveedor."}]},{"n":19,"parrafos":[{"lvl":0,"text":"Las requisiciones de bienes, servicios, consultorías o ejecución de obras, en todos los casos que requieran celebración y suscripción de contrato, deberán ser autorizadas mediante resolución rectoral, de conformidad con el anexo 02 del presente Reglamento. Para tal efecto, el área usuaria presentará su solicitud a Rectorado adjuntando los términos de referencia, especificaciones técnicas, los informes de viabilidad técnica que serán emitidos previamente por DTI y/o la Oficina de Gestión de Proyectos y, de ser el caso, el respectivo expediente técnico."}]}]},{"capId":"CAPÍTULO III","capNombre":"DE LOS TÉRMINOS DE REFERENCIA","articulos":[{"n":20,"parrafos":[{"lvl":0,"text":"Los Términos de Referencia (en adelante TDR) contienen la descripción ordenada y detallada de las características y/o especificaciones técnicas del bien, servicio, consultoría u obra a ejecutar, así como las condiciones técnicas para la evaluación y selección del proveedor y contratación correspondiente."}]},{"n":21,"parrafos":[{"lvl":0,"text":"Los TDR deben ser elaborados por el área usuaria y serán adjuntados o presentados, obligatoriamente, con la requisición del bien, servicio, consultoría u obra."}]},{"n":22,"parrafos":[{"lvl":0,"text":"Los TDR, deben comprender las especificaciones técnicas, el modo y forma de la prestación, plazo máximo de la prestación, entregables, parámetros o criterios de evaluación respecto a la especialidad, nivel o grado de experiencia, capacidad técnica y financiera de los proveedores, criterios de selección respecto a las especificaciones técnicas, servicio técnico, servicio de post venta, garantía comercial o de fabricación, capacitación y otros aspectos o condiciones técnicas que corresponda y que el área usuaria considere necesarios para la adecuada selección del proveedor y contratación correspondiente del bien, servicio, consultoría u obra materia de su requisición."},{"lvl":0,"text":"Los TDR, en ningún caso, debe tener carácter restrictivo para la realización del proceso de selección."}]},{"n":23,"parrafos":[{"lvl":0,"text":"En el caso de contratación de ejecución de obras, corresponde a la Dirección de Planificación y Desarrollo solicitar a Rectorado la respectiva autorización de ejecución, adjuntando para ello el expediente técnico del proyecto, el cual debe contener los planos, memoria descriptiva, análisis de precios, presupuesto, especificaciones técnicas, términos de referencia. En este caso, el valor referencial está determinado por el monto del presupuesto de ejecución de la obra contenido en el expediente técnico."}]},{"n":24,"parrafos":[{"lvl":0,"text":"En el caso de contratación de bienes, servicios y consultorías, los respectivos TDR no deben contener condiciones referenciales relativas al valor referencial, forma de pago, adelantos, garantías contractuales, seguros, nombre de proveedores; excepto lo señalado en el artículo subsiguiente."}]},{"n":25,"parrafos":[{"lvl":0,"text":"En el caso de bienes tecnológicos, considerados bienes altamente especializados, el área usuaria puede referenciar el nombre de la marca."},{"lvl":0,"text":"Igualmente, cuando se trate de requerimientos de servicios complejos, considerados servicios altamente especializados, o que por su naturaleza estén sujetos a prestaciones personalísimas, el área usuaria de manera excepcional, puede referenciar, con la debida justificación, el nombre del proveedor."},{"lvl":0,"text":"Las referencias que, en ese sentido efectúe el área usuaria, no son vinculantes y no obligan, necesariamente, a la contratación, salvo que, se trate de proveedor exclusivo."}]}]},{"capId":"CAPÍTULO IV","capNombre":"DE LAS BASES ADMINISTRATIVAS","articulos":[{"n":26,"parrafos":[{"lvl":0,"text":"Las bases administrativas contienen reglas o lineamientos que regulan los procesos de selección a cargo del Comité de Adquisiciones."},{"lvl":0,"text":"Las bases administrativas deben contener generalidades del proceso, el objeto de contratación, valor referencial, forma de pago, garantías contractuales, seguros, plazos, sistema de contratación, condiciones de contratación, derechos y obligaciones de los postores, las especificaciones técnicas, requisitos de postulación, contenido de las ofertas técnicas y económicas, criterios, lineamientos, mecanismos y/o modalidades de evaluación y calificación de las propuestas, de ser el caso garantías comerciales y servicios de post venta, en general, todos los demás términos y condiciones técnicas que se considere pertinente para la adquisición de bienes, prestación de servicios, consultorías y ejecución de obras; y los términos de referencia."},{"lvl":0,"text":"En caso de empate en la calificación y evaluación de las propuestas técnicas y económicas presentadas por los postores, las bases administrativas deberán considerar la invitación a los postores a disminuir su propuesta económica, con un límite del 10% de su oferta económica, a efectos de determinar el ganador de la buena pro."}]},{"n":27,"parrafos":[{"lvl":0,"text":"El valor referencial, para la adquisición de bienes, servicios, consultorías y obras sujeta a procesos de selección a cargo del Comité de Adquisiciones, será propuesto por la Oficina de Logística mediante estudio de posibilidades de mercado, y aprobado conjuntamente con las bases administrativas."},{"lvl":0,"text":"En el caso de bienes o servicios, que por su naturaleza y/o funcionalidad sean altamente especializados, la Oficina de Logística puede solicitar apoyo a otras dependencias de la Universidad o proponer la contratación de consultorías especializadas para la determinación del valor referencial; no obstante, de ser desestimada esta propuesta, la Oficina de Logística de oficio, procederá de inmediato, a la realización del respectivo estudio de mercado."},{"lvl":0,"text":"En el caso de obras, el valor referencial es determinado en el presupuesto de obra que forma parte del expediente técnico."}]},{"n":28,"parrafos":[{"lvl":0,"text":"Las bases administrativas deben ser elaboradas por el Secretario Técnico del Comité de Adquisiciones en el plazo máximo de tres (3) días hábiles de autorizada la adquisición de bienes, servicios, consultorías y obras por el Despacho Rectoral. Posteriormente las bases administrativas serán revisadas por el Comité de Adquisiciones y, con acuerdo del mismo, se elevará la propuesta a Rectorado para su aprobación."}]},{"n":29,"parrafos":[{"lvl":0,"text":"En los supuestos de complejidad o por la naturaleza de la contratación, el CAD puede pedir el asesoramiento técnico y/o legal, que estime necesario."}]},{"n":30,"parrafos":[{"lvl":0,"text":"Las modificaciones y/o aclaraciones que se generen como consecuencia de las consultas u observaciones efectuadas por los participantes, serán integradas a las bases, cuya aprobación se rige por el mismo procedimiento de aprobación de las bases administrativas primigenias."}]},{"n":31,"parrafos":[{"lvl":0,"text":"El plazo de ejecución de la prestación que se consigne en las bases administrativas, es de carácter “referencial”, a fin de que los postores puedan competir ofertando, razonablemente, el menor plazo posible. En las bases administrativas, debe establecerse que a menor plazo ofertado le corresponderá mayor puntaje en la calificación técnica."}]}]}]},{"id":"TÍTULO III","nombre":"DE LAS ADQUISICIONES","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"GENERALIDADES","articulos":[{"n":32,"parrafos":[{"lvl":0,"text":"Las adquisiciones son las acciones u operaciones que tienen por objeto la adquisición de bienes, prestación de servicios, consultorías y/o ejecución de obras, que realiza la Universidad para atender sus necesidades institucionales."}]},{"n":33,"parrafos":[{"lvl":0,"text":"Las adquisiciones se realizan previa requisición del área usuaria y/o previa autorización mediante resolución rectoral, según sea el caso, y se ejecutan mediante los procesos de selección de proveedores determinados en función de la cuantía establecida en el Anexo 03, y a través de contratos, órdenes de compra, u órdenes de servicio, según corresponda."},{"lvl":0,"text":"Se prohíbe el fraccionamiento de la adquisición de bienes, servicios, consultorías o ejecución de obras, que tenga por objeto modificar la modalidad de proceso de selección que de acuerdo a la cuantía le pueda corresponder, por otra menos rigurosa. La inobservancia de esta prohibición, así como la ausencia de supervisión oportuna por parte de la oficina de logística que permita su materialización, constituye falta laboral."}]},{"n":34,"parrafos":[{"lvl":0,"text":"Los bienes y servicios que por su naturaleza y/o funcionalidad sean altamente especializados, serán calificados como tales por la respectiva área usuaria, cuyas especificaciones técnicas serán establecidas, en detalle, en los términos de referencia."}]},{"n":35,"parrafos":[{"lvl":0,"text":"La adquisición de equipos, instrumentos, insumos y servicios especializados para proyectos de investigación financiados con subvención externa nacional o internacional, se realiza de acuerdo a los protocolos establecidos en las bases administrativas y/o términos de referencia, en los que se tendrá en consideración los términos y condiciones que establezcan las entidades o instituciones de financiamiento, en cuanto corresponda."}]},{"n":36,"parrafos":[{"lvl":0,"text":"Las adquisiciones que, según el Anexo 02 del presente Reglamento, requieran de contrato, la Oficina de Logística gestionará su suscripción y, una vez suscrito por ambas partes, procederá a emitir la orden de compra o de servicio, según corresponda, bajo responsabilidad."}]},{"n":37,"parrafos":[{"lvl":0,"text":"Excepcionalmente, para las adquisiciones que requiera contrato, en casos de urgencia, debidamente sustentados por el área usuaria, una vez otorgada la buena pro al postor ganador, el Director de Administración a propuesta de la Oficina de Logística, autorizará la emisión de la orden de compra o de servicio, con cargo a regularizar el contrato en el plazo máximo de cinco (5) días hábiles, dando cuenta a rectorado."}]},{"n":38,"parrafos":[{"lvl":0,"text":"La solicitud de autorización para la emisión de órdenes de compra o de servicio en casos de urgencia, previas a la suscripción del contrato, debe adjuntar:"},{"lvl":0,"text":"En casos derivados de procesos de selección a cargo del CAD:"},{"lvl":2,"text":"Informe del proceso de selección de proveedor"},{"lvl":2,"text":"Resolución Rectoral de aprobación del otorgamiento de la buena pro."},{"lvl":2,"text":"Justificación de la urgencia, conforme lo regulado en el literal m) Artículo N° 5 del presente reglamento."},{"lvl":2,"text":"Documento que acredite el envío del Expediente de Contratación de la Oficina de Logística a la Oficina de Asesoría Jurídica para la elaboración del contrato."},{"lvl":0,"text":"En casos derivados de procesos a cargo de la Oficina de Logística:"},{"lvl":1,"text":"Informe del proceso de selección de proveedor"},{"lvl":1,"text":"Cuadro comparativo de propuestas presentadas tanto técnica como económica, en el que se establezca el ganador de la buena pro."},{"lvl":1,"text":"Justificación de la urgencia, conforme lo regulado en el literal m) Artículo N° 5 del presente reglamento."},{"lvl":1,"text":"Documento que acredite el envío del Expediente de Contratación de la Oficina de Logística a la Oficina de Asesoría Jurídica para la elaboración del contrato."},{"lvl":0,"text":"En caso las adquisiciones requieran pagos adelantados no procede la gestión de emisión de orden de compra o servicio antes del contrato."}]},{"n":39,"parrafos":[{"lvl":0,"text":"Para las adquisiciones que no requieran de contrato, según la cuantía establecida en el Anexo 02, la Oficina de Logística, una vez seleccionado el proveedor, procederá de inmediato a la emisión de la orden de compra o de servicio correspondiente."}]},{"n":40,"parrafos":[{"lvl":0,"text":"Las órdenes de compra o de servicio deben contar con la aprobación respectiva, conforme al cuadro de niveles de aprobación establecido en el Anexo 04 del presente reglamento."}]}]}]},{"id":"TÍTULO IV","nombre":"DE LOS ÓRGANOS DE ADQUISICIÓN","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"GENERALIDADES","articulos":[{"n":41,"parrafos":[{"lvl":0,"text":"Son órganos de adquisición, aquellos que están encargados del abastecimiento, adquisición y/o contratación de bienes, servicios, consultorías y ejecución de obras, requeridos por el área usuaria para el funcionamiento institucional."},{"lvl":0,"text":"Los únicos órganos encargados de las adquisiciones de manera exclusiva y excluyente son la Oficina de Logística y, en su caso el Comité de Adquisiciones, conforme a sus competencias, funciones y modalidades de adquisición establecidas en el presente Reglamento."},{"lvl":0,"text":"La inobservancia de la presente disposición constituye falta laboral."}]}]},{"capId":"CAPÍTULO II","capNombre":"DE LA OFICINA DE LOGÍSTICA","articulos":[{"n":42,"parrafos":[{"lvl":0,"text":"La Oficina de Logística es la encargada de gestionar, de manera oportuna y en las mejores condiciones técnicas y económicas, el abastecimiento de bienes, servicios, consultorías y ejecución de obras, de acuerdo a las normas contenidas en el presente reglamento. Así como, cumplir con la supervisión establecida en el segundo párrafo del artículo N° 33 del presente reglamento."},{"lvl":0,"text":"La Oficina de Logística será responsable del archivar el contrato suscrito en el expediente de contratación y se hará cargo de su custodia, bajo responsabilidad."}]},{"n":43,"parrafos":[{"lvl":0,"text":"La Oficina de Logística es responsable de efectuar las adquisiciones cuyo valor no supere las 23 UIT, de acuerdo al procedimiento de adjudicación directa establecida en el presente Reglamento."}]}]},{"capId":"CAPÍTULO III","capNombre":"DEL COMITÉ DE ADQUISICIONES","articulos":[{"n":44,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones (en adelante “CAD”) es un órgano colegiado, no estructurado, encargado de gestionar los procesos de selección para la adquisición de bienes, servicios, consultorías y ejecución de obra hasta el otorgamiento de la buena pro, mediante las modalidades de Concurso por Invitación y de Convocatoria Abierta."}]},{"n":45,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones inicia la gestión de los procesos de selección a su cargo, con la Resolución Rectoral o Resolución de Consejo Directivo, que autoriza la adquisición o contratación."}]},{"n":46,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones está integrado por tres (03) miembros titulares con derecho a voz y voto, y tres miembros suplentes (uno por cada cargo)."},{"lvl":0,"text":"Miembros titulares:"},{"lvl":1,"text":"Presidente del Comité"},{"lvl":1,"text":"Secretario Técnico"},{"lvl":1,"text":"Vocal"},{"lvl":0,"text":"Miembros suplentes:"},{"lvl":1,"text":"Del Presidente del Comité"},{"lvl":1,"text":"Del Secretario Técnico"},{"lvl":1,"text":"Del Vocal"},{"lvl":0,"text":"La designación de los miembros titulares y suplentes del CAD es atribución del Rectorado y se formalizará mediante Resolución Rectoral."}]},{"n":47,"parrafos":[{"lvl":0,"text":"Los miembros suplentes serán convocados, en los siguientes supuestos:"},{"lvl":2,"text":"Vacaciones del respectivo miembro titular"},{"lvl":2,"text":"Licencia por enfermedad del respectivo miembro titular."},{"lvl":2,"text":"Licencia personal o por comisión de servicio del respectivo miembro titular"},{"lvl":2,"text":"Cuando exista conflictos de interés del miembro titular respecto a un determinado proceso de selección de proveedor, en este caso la suplencia será solo para el proceso de adquisición involucrado."},{"lvl":2,"text":"Cese o fallecimiento del miembro titular hasta que Rectorado designe al nuevo miembro titular."}]},{"n":48,"parrafos":[{"lvl":0,"text":"Habrá quórum para las sesiones del CAD cuando asistan y/o estén presentes los tres miembros titulares o en ejercicio."},{"lvl":0,"text":"Los acuerdos del CAD se aprueban por unanimidad o por mayoría de votos. Si algún miembro del CAD está en desacuerdo y vota en contra, deberá expresarlo y sustentar, en síntesis, el sentido de su voto. De no hacerlo se consignará en el acta esa circunstancia."},{"lvl":0,"text":"Los miembros del CAD son solidariamente responsables por los acuerdos que aprueben, a menos que se abstengan o voten en contra con el sustento correspondiente."}]},{"n":49,"parrafos":[{"lvl":0,"text":"Los acuerdos del Comité de Adquisiciones son inimpugnables."}]},{"n":50,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones tiene las siguientes funciones y atribuciones:"},{"lvl":2,"text":"Conducir los procesos de selección a su cargo."},{"lvl":2,"text":"Previa a la elaboración de las bases administrativas, podrá proponer cuando corresponda, con la debida motivación, la aclaración o corrección de los Términos de Referencia, que deberá efectuar el área usuaria y gestionar su aprobación mediante resolución rectoral, en caso de corresponder."},{"lvl":2,"text":"Solicitar asesoría especializada, interna o externa, en los casos que estime necesario, para la evaluación de las respectivas propuestas técnicas."},{"lvl":2,"text":"Absolver las consultas u observaciones formuladas por los participantes, respecto de las bases administrativas."},{"lvl":2,"text":"Revisar y elevar a Rectorado, para su aprobación, la propuesta de bases administrativas, o en su caso, las bases integradas, del respectivo proceso de selección."},{"lvl":2,"text":"Revisar, evaluar y calificar las propuestas, conforme a las reglas y criterios fijados en las bases administrativas y el presente reglamento."},{"lvl":2,"text":"La apertura de las propuestas técnicas y económicas que presenten los postores, de manera física o electrónica, deberán realizarse con la participación de todos los miembros integrantes del CAD, en el marco de la sesión convocada para ese fin."},{"lvl":2,"text":"En caso se requiera, podrá invitar al área usuaria que corresponda a las sesiones del CAD para determinar si las propuestas técnicas se encuentran alineadas a los términos de referencia."},{"lvl":2,"text":"Otorgar la buena pro al postor ganador del respectivo proceso de selección."},{"lvl":2,"text":"Acordar la revocatoria de la buena pro, cuando se incurra en cualquiera de los supuestos previstos en el artículo N° 61 del presente reglamento."},{"lvl":2,"text":"Declarar desierto el proceso de selección cuando no se presente ninguna oferta o cuando habiéndose presentado, no quede ninguna oferta válida luego de la calificación conforme a las bases administrativas del proceso. Cuando en el curso del proceso de selección subsista, cuando menos una oferta válida, el proceso de selección continuará."},{"lvl":2,"text":"Proponer a rectorado la cancelación de los procesos de selección en los casos previstos"},{"lvl":0,"text":"en el Capítulo II del Título VII del presente Reglamento."},{"lvl":2,"text":"Requerir apoyo especializado a las oficinas de la universidad, en caso lo estime pertinente."},{"lvl":2,"text":"Realizar otras acciones que el Rectorado o el Consejo Directivo le encomienden."}]},{"n":51,"parrafos":[{"lvl":0,"text":"Corresponde al Presidente del CAD:"},{"lvl":2,"text":"Convocar, presidir y dirigir las sesiones del CAD"},{"lvl":2,"text":"Hacer cumplir los acuerdos del CAD"},{"lvl":2,"text":"Elevar las actas del CAD a Rectorado para aprobación de los acuerdos, cuando corresponda."},{"lvl":2,"text":"Representar al CAD."},{"lvl":2,"text":"Determinar los lineamientos y pautas de las sesiones."}]},{"n":52,"parrafos":[{"lvl":0,"text":"Corresponde al Secretario Técnico del Comité las siguientes funciones:"},{"lvl":2,"text":"Elaborar la propuesta de bases administrativas de los procesos de selección de Concurso por Invitación y de Convocatoria Abierta."},{"lvl":2,"text":"Elaborar la propuesta de bases integradas de los procesos de selección."},{"lvl":2,"text":"Elaborar los cuadros comparativos de propuestas que le encomiende el CAD."},{"lvl":2,"text":"Elaborar las actas de las sesiones del Comité de Adquisiciones."},{"lvl":2,"text":"Elaborar la agenda del CAD."},{"lvl":2,"text":"Notificar a los miembros del CAD las sesiones convocadas por el presidente."}]},{"n":53,"parrafos":[{"lvl":0,"text":"Las sesiones del CAD deben culminar con la suscripción de un acta, la misma que será archivada, secuencialmente, en un libro de actas físico o electrónico."}]},{"n":54,"parrafos":[{"lvl":0,"text":"Las actas del CAD deben contener el día y hora de la sesión, el nombre completo y cargo de los miembros del CAD, de los invitados, agenda, antecedentes del proceso, el detalle del desarrollo de cada punto de la agenda, debate y/o deliberaciones, las conclusiones a las que llega el Comité, votos emitidos y, finalmente, los acuerdos adoptados."}]},{"n":55,"parrafos":[{"lvl":0,"text":"Los acuerdos del CAD sobre propuestas de bases, de bases integradas, de declaratoria de desierto de un proceso de selección, de cancelación de un proceso de selección, de otorgamiento de buena pro, deben ser aprobados y/o ratificados mediante resolución rectoral."}]},{"n":56,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones notifica la buena pro al postor ganador, una vez que el Rectorado apruebe o ratifique el acuerdo del CAD, mediante resolución."},{"lvl":0,"text":"Acto seguido el CAD remite todo lo actuado a la Oficina de Logística para que en ejercicio de sus funciones se encargue de gestionar la elaboración y suscripción del contrato en coordinación con la Oficina de Asesoría Jurídica."}]},{"n":57,"parrafos":[{"lvl":0,"text":"El Comité de Adquisiciones culmina su intervención en cada proceso de selección, con la remisión de todo lo actuado a la Oficina de Logística para los fines señalados en el artículo precedente."}]}]},{"capId":"CAPÍTULO IV","capNombre":"DE LA BUENA PRO","articulos":[{"n":58,"parrafos":[{"lvl":0,"text":"La Buena Pro es el acto mediante el cual el Comité de Adquisiciones declara ganador del proceso de selección al postor que resulte con mayor puntaje absoluto en la evaluación técnica y económica de ofertas válidas."}]},{"n":59,"parrafos":[{"lvl":0,"text":"El acuerdo del CAD que otorga la buena pro será aprobado mediante resolución rectoral, sin cuya formalidad no procede su ejecución ni notificación al postor ganador."}]},{"n":60,"parrafos":[{"lvl":0,"text":"Una vez emitida la resolución que aprueba o ratifica el acuerdo del CAD respecto al otorgamiento de la buena pro, el CAD notificará formalmente al postor ganador el otorgamiento de la buena pro."}]},{"n":61,"parrafos":[{"lvl":0,"text":"La Buena Pro de un proceso de selección, será revocada, cuando:"},{"lvl":2,"text":"El postor ganador no cumpla con entregar, dentro del plazo establecido, sin causa objetiva y justificada, todos los documentos y garantías señaladas en las bases administrativas, para la elaboración del contrato."},{"lvl":2,"text":"Se verifique que los documentos remitidos para la elaboración del contrato, son falsos o adulterados."},{"lvl":2,"text":"Cuando el postor no suscriba el contrato, sin causa objetiva y justificada, dentro del plazo de tres (3) días hábiles de notificado para ello."}]},{"n":62,"parrafos":[{"lvl":0,"text":"En los supuestos de incumplimiento a que se refiere el artículo precedente, la Oficina de Logística informará y devolverá al CAD todo lo actuado, para que éste acuerde la revocatoria de la buena pro, dando cuenta al Rectorado. El acuerdo debe expresar los motivos que lo justifiquen."}]},{"n":63,"parrafos":[{"lvl":0,"text":"El acuerdo del CAD que revoca la buena pro, debe ser aprobado mediante resolución rectoral, formalidad de cumplimiento previo para que el CAD notifique esa decisión al postor. Esta resolución es inimpugnable."}]}]}]},{"id":"TÍTULO V","nombre":"MODALIDADES DE PROCESOS DE SELECCIÓN","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"GENERALIDADES","articulos":[{"n":64,"parrafos":[{"lvl":0,"text":"Las modalidades de procesos de selección para la adquisición de bienes, servicios, consultorías o ejecución de obras, son:"},{"lvl":2,"text":"Adquisición Directa"},{"lvl":2,"text":"Concurso por Invitación"},{"lvl":2,"text":"Concurso mediante Convocatoria Abierta"}]}]},{"capId":"CAPÍTULO II","capNombre":"DE LA ADQUISICIÓN DIRECTA","articulos":[{"n":65,"parrafos":[{"lvl":0,"text":"La adquisición directa es aquella que se realiza mediante las sub modalidades (i) de mínima cuantía y (ii) de menor cuantía, cuyos rangos están determinados en el Anexo 03 del presente reglamento."},{"lvl":0,"text":"En ambos casos, está a cargo de la Oficina de Logística, en coordinación con el área usuaria si fuese necesario."}]},{"n":66,"parrafos":[{"lvl":0,"text":"La adquisición de mínima cuantía se realiza a través de una solicitud de cotización que remitirá la Oficina de Logística, como mínimo, a dos proveedores, adjuntando las especificaciones técnicas o términos de referencia. Para adjudicar la buena pro y proceder a la adquisición, debe contarse al menos con una oferta válida."}]},{"n":67,"parrafos":[{"lvl":0,"text":"La adquisición de menor cuantía se realiza a través de una solicitud de cotización que remitirá la Oficina de Logística, como mínimo, a tres proveedores, adjuntando las especificaciones técnicas o términos de referencia. Para adjudicar la buena pro y proceder a la adquisición, debe contarse al menos con dos ofertas válidas."}]},{"n":68,"parrafos":[{"lvl":0,"text":"La Oficina de Logística, analizará y evaluará las propuestas recibidas y, ejecutará la adquisición, a la mejor propuesta técnica y económica, previo análisis comparativo de las mismas."},{"lvl":0,"text":"Como evidencia de la evaluación objetiva, tanto técnica como económica, la Oficina de Logística agregará al expediente de contratación, el respectivo cuadro comparativo de análisis de propuestas."}]}]},{"capId":"CAPÍTULO III","capNombre":"DEL CONCURSO POR INVITACIÓN","articulos":[{"n":69,"parrafos":[{"lvl":0,"text":"El Concurso por Invitación, es una modalidad de proceso de selección, que se realiza mediante invitación a un mínimo de cinco (5) proveedores preseleccionados por la Oficina de Logística."},{"lvl":0,"text":"Esta modalidad aplica de acuerdo a la cuantía establecida en el Anexo 03 del presente reglamento. Está a cargo del Comité de Adquisiciones."},{"lvl":0,"text":"En caso se trate de bienes o servicios determinados por el área usuaria, que por su naturaleza y/o funcionalidad sean altamente especializados, conforme a lo regulado en los literales e) y v) del artículo N° 5 del reglamento, independientemente de la cuantía, el proceso de selección se llevará a cabo bajo esta modalidad, previa autorización mediante Resolución Rectoral."}]},{"n":70,"parrafos":[{"lvl":0,"text":"En la preselección que realice la Oficina de Logística deberá considerar a los proveedores más reconocidos en el mercado, sean personas naturales o jurídicas, del rubro en referencia al bien, servicio, consultoría u obra a ejecutar."},{"lvl":0,"text":"El listado de proveedores preseleccionados en número de cinco (5) como mínimo, debe estar sustentado por escrito por la Oficina de Logística, en el que indicará los criterios utilizados para la preselección (especialidad, experiencia en el rubro y capacidad técnica)."}]},{"n":71,"parrafos":[{"lvl":0,"text":"La elaboración y aprobación de las bases administrativas se sujetarán a lo establecido en el artículo N° 28 del presente reglamento."}]},{"n":72,"parrafos":[{"lvl":0,"text":"Con las invitaciones que curse el CAD, se remitirá o adjuntará las bases administrativas del proceso de selección, las mismas que deben comprender los términos de referencia y/o expediente técnico, según corresponda."}]},{"n":73,"parrafos":[{"lvl":0,"text":"Los participantes podrán realizar consultas u observaciones respecto a las bases administrativas, las cuales serán absueltas por el CAD en forma directa o, con participación del área usuaria cuando se trate de asuntos referentes a los TDR, especificaciones técnicas o expediente técnico, en los plazos que se establezca en el cronograma del concurso."}]},{"n":74,"parrafos":[{"lvl":0,"text":"En caso de aclaración o modificación de las bases administrativas (que a su vez comprende a los términos de referencia), motivada por las consultas u observaciones presentadas por los participantes o formuladas de oficio por el CAD, el Secretario Técnico deberá elaborar el proyecto de bases integradas y presentarlo al CAD para su revisión, pronunciamiento y elevación al despacho rectoral, para su aprobación."}]},{"n":75,"parrafos":[{"lvl":0,"text":"En el supuesto que el área usuaria proponga la modificación de los TDR, después de haberse aprobado las bases integradas, el proceso de selección será cancelado mediante Resolución Rectoral, y de ser el caso, se iniciará un nuevo proceso de selección."}]},{"n":76,"parrafos":[{"lvl":0,"text":"Los participantes al concurso presentarán sus propuestas técnicas y económicas al CAD, de conformidad con las bases administrativas o bases integradas del proceso de selección, en el modo, forma y plazo establecidos en la convocatoria, para su evaluación correspondiente."}]},{"n":77,"parrafos":[{"lvl":0,"text":"Una vez recibidas las propuestas técnicas y económicas, el CAD procederá por su orden, a la apertura, revisión y evaluación de las propuestas técnicas y, en efecto, determinará si cumplen o no, con los requisitos y formalidades previstas en las bases."},{"lvl":0,"text":"Solo pasarán a la etapa de apertura y evaluación de la oferta económica, la o las propuestas técnicas que cumplan los requisitos establecidos en las bases administrativas; las demás serán descalificadas y no continuarán en el proceso."},{"lvl":0,"text":"El acto de apertura, revisión y evaluación de las propuestas técnicas, puede contar con la participación del área usuaria con voz, pero sin voto, para lo cual el CAD efectuará la convocatoria o invitación correspondiente."},{"lvl":0,"text":"Si fuese necesario, por la amplitud de contenido y/o complejidad de las propuestas técnicas, el CAD puede encargar al Secretario Técnico para que, con la participación del área usuaria, realice la revisión y evaluación técnica preliminar de las mismas, quien presentará el respectivo informe en sesión del CAD, para su calificación final por el colegiado."}]},{"n":78,"parrafos":[{"lvl":0,"text":"Finalizada la evaluación técnica, el CAD procederá a la apertura, revisión y evaluación de la propuesta económica. Solo serán admitidas las ofertas económicas que no superen el valor referencial."},{"lvl":0,"text":"En este acto, el CAD procederá a otorgar la buena pro a la propuesta ganadora del proceso de selección."},{"lvl":0,"text":"En caso existan dos o más propuestas económicas válidas en evaluación, antes de otorgar la buena pro, el CAD elaborará el cuadro comparativo por puntajes."}]},{"n":79,"parrafos":[{"lvl":0,"text":"En caso que no se presenten propuestas o que ninguna de ellas reúna los requisitos establecidos en las bases, el Comité de Adquisiciones declara desierto el proceso de selección."}]}]},{"capId":"CAPÍTULO IV","capNombre":"DEL CONCURSO MEDIANTE CONVOCATORIA ABIERTA","articulos":[{"n":80,"parrafos":[{"lvl":0,"text":"El concurso mediante convocatoria abierta es la modalidad de adquisición de bienes, prestación de servicios, consultorías o ejecución de obras mediante la libre concurrencia de postores. Esta modalidad aplica de acuerdo a la cuantía establecida en el Anexo 03 del presente reglamento, a excepción de lo establecido en el artículo N° 91 del presente Reglamento."},{"lvl":0,"text":"En caso se trate de bienes o servicios determinados por el área usuaria que por su naturaleza y/o funcionalidad sean altamente especializados, conforme a lo regulado en los literales e) y v) del artículo N° 5 del reglamento, el proceso de selección se llevará a cabo bajo la modalidad de concurso por invitación, previa autorización mediante Resolución Rectoral."}]},{"n":81,"parrafos":[{"lvl":0,"text":"La convocatoria se realiza por el CAD mediante avisos publicados a través del diario de mayor circulación local, de circulación nacional, y en la página web de la Universidad u otro medio de circulación digital idónea que asegure la publicidad de la convocatoria."}]},{"n":82,"parrafos":[{"lvl":0,"text":"La publicación de la convocatoria, dependiendo de la naturaleza de los bienes, servicios, consultorías u obras, debe contener la estructura y contenido que se determine en las bases, incluyendo el cronograma del proceso de selección y la indicación del día, hora y lugar donde se adquieren las bases administrativas."},{"lvl":0,"text":"El cronograma del proceso de selección será establecido en días hábiles."}]},{"n":83,"parrafos":[{"lvl":0,"text":"La elaboración y aprobación de bases administrativas se sujetará a lo establecido en el artículo N° 28 del presente reglamento."}]},{"n":84,"parrafos":[{"lvl":0,"text":"Los participantes podrán realizar consultas respecto a las bases administrativas, los términos de referencia o expediente técnico, las cuales serán absueltas por el CAD en forma directa o, con participación del área usuaria cuando se trate de asuntos referentes a los TDR, especificaciones técnicas o expediente técnico, en los plazos que se establezca en el cronograma del proceso de selección."}]},{"n":85,"parrafos":[{"lvl":0,"text":"En caso de aclaración o modificación de las bases administrativas, motivada por las consultas u observaciones de los participantes o de oficio por el CAD, el Secretario Técnico del CAD elaborará el proyecto de bases integradas y las presentará al CAD para su revisión, pronunciamiento y elevación al despacho rectoral, para su aprobación correspondiente."}]},{"n":86,"parrafos":[{"lvl":0,"text":"En el supuesto que el área usuaria proponga la modificación de los TDR, después de haberse aprobado las bases integradas, el proceso de selección será cancelado mediante Resolución Rectoral, y de ser el caso, se iniciará un nuevo proceso de selección."}]},{"n":87,"parrafos":[{"lvl":0,"text":"Los postulantes remitirán sus propuestas técnicas y económicas al CAD de conformidad con las bases administrativas o bases integradas del proceso de selección, dentro de los plazos, modo y forma establecidos en el aviso de convocatoria."}]},{"n":88,"parrafos":[{"lvl":0,"text":"Una vez recibidas las propuestas técnicas y económicas, el Comité de Adquisiciones procederá por su orden, a la apertura, revisión y evaluación de las propuestas técnicas y, en efecto, determinará si cumplen o no con los requisitos y formalidades previstas en las bases."},{"lvl":0,"text":"Solo pasarán a la etapa de apertura y evaluación de la oferta económica, la o las propuestas técnicas que cumplan los requisitos y condiciones establecidos en las bases administrativas; las demás serán descalificadas y no continuarán en el proceso."},{"lvl":0,"text":"El acto de apertura, revisión y evaluación de las propuestas técnicas, podrá contar con la participación del área usuaria con voz, pero sin voto, para lo cual el Comité de Adquisiciones efectuará la convocatoria o invitación correspondiente."},{"lvl":0,"text":"Si fuese necesario, por la amplitud de contenido y/o complejidad de las propuestas técnicas, el Comité de Adquisiciones puede encargar al Secretario Técnico para que, con la participación del área usuaria, realice la revisión y evaluación técnica preliminar de las mismas, quien presentará el respectivo informe en sesión del Comité de Adquisiciones, para su revisión final y calificación correspondiente por el colegiado."}]},{"n":89,"parrafos":[{"lvl":0,"text":"Una vez finalizada la evaluación técnica, el CAD procederá a la apertura, revisión y evaluación de las propuestas económicas. Solo serán admitidas las ofertas propuestas económicas que no superen el valor referencial."},{"lvl":0,"text":"En este acto, el CAD procederá a otorgar la buena pro a la propuesta ganadora del proceso de selección."},{"lvl":0,"text":"En caso existan dos o más propuestas económicas válidas en evaluación, antes de otorgar la buena pro, el CAD elaborará el cuadro comparativo por puntajes."}]},{"n":90,"parrafos":[{"lvl":0,"text":"En caso de no presentarse ninguna propuesta, o que, habiéndose presentado, ninguna de ellas cumpla los requisitos establecidos en las bases, el Comité de Adquisiciones declara desierto el proceso de selección, y da cuenta al Despacho Rectoral."}]}]}]},{"id":"TÍTULO VI","nombre":"","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO ÚNICO","capNombre":"DE LAS EXONERACIONES DE PROCESO DE SELECCIÓN","articulos":[{"n":91,"parrafos":[{"lvl":0,"text":"Mediante resolución rectoral se puede exonerar de los procesos de selección de convocatoria abierta y de concurso por invitación, en los siguientes casos:"},{"lvl":1,"text":"La adquisición de bienes cuyo proveedor tenga la condición de fabricante o de distribuidor único en el país, debidamente probada con certificación vigente e idónea, que lo acredite como tal."},{"lvl":1,"text":"La adquisición que tenga carácter de urgencia, debidamente justificada, sustentada y probada documentalmente por el área que lo solicita."},{"lvl":0,"text":"Se consideran casos de urgencia, lo establecido en el literal m) del artículo N° 5 del presente reglamento."},{"lvl":1,"text":"La contratación por servicios personalísimos de profesionales especializados, siempre que se sustente objetiva y documentalmente, en lo siguiente:"},{"lvl":0,"text":"Especialidad relacionada con sus conocimientos y experiencia profesional, artística, científica o tecnológica, reconocida en el mercado, que permita sustentar su contratación directa, de modo objetivo y razonable."},{"lvl":1,"text":"Las adquisiciones o contrataciones, cuyo proceso de selección haya sido declarado desierto en segunda convocatoria."},{"lvl":1,"text":"Compra de bienes o contratación de servicios que coincidan con un proceso de adquisición ya evaluado por el Comité de Adquisiciones con antelación no mayor a seis meses, siempre que tenga lugar en las mismas o mejores condiciones contractuales."},{"lvl":1,"text":"La contratación de servicios de publicidad televisiva, radial, escrita o cualquier otro medio de comunicación, según la ley de la materia."},{"lvl":1,"text":"La contratación para la ejecución de prestaciones parciales que quedaron pendientes de ejecutar a consecuencia de haberse resuelto o declarado nulo el contrato correspondiente."},{"lvl":1,"text":"La contratación de servicios de capacitación de interés institucional con entidades autorizadas nacionales u organismos internacionales especializados."}]},{"n":92,"parrafos":[{"lvl":0,"text":"La solicitud de exoneración de proceso de selección será presentada a Rectorado por el área usuaria, por la Oficina de Logística o por el Comité de Adquisiciones, según corresponda, con la debida justificación y sustentación documentada."}]},{"n":93,"parrafos":[{"lvl":0,"text":"Una vez exonerado el proceso de selección, corresponde a la Oficina de Logística realizar de inmediato la respectiva adquisición o contratación mediante la modalidad de Adquisición Directa, de acuerdo con los términos de referencia, las especificaciones técnicas o, el expediente técnico, según corresponda, remitidos por el área usuaria."}]}]}]},{"id":"TÍTULO VII","nombre":"DE LA DECLARACIÓN DE DESIERTO Y CANCELACIÓN DEL PROCESO DE SELECCIÓN","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"DECLARACIÓN DE DESIERTO","articulos":[{"n":94,"parrafos":[{"lvl":0,"text":"El proceso de selección será declarado desierto, en los siguientes supuestos:"},{"lvl":2,"text":"Cuando no se presente ninguna propuesta técnica y económica."},{"lvl":2,"text":"Cuando ninguna de las propuestas presentadas y/o recibidas, reúna o cumpla los requisitos y condiciones establecidas en las bases administrativas y, por tanto, todas sean declaradas inválidas."}]},{"n":95,"parrafos":[{"lvl":0,"text":"El acuerdo del CAD que declara desierto un proceso de selección, será aprobado por resolución rectoral, en la que se dispondrá, una segunda convocatoria o el archivo del proceso."},{"lvl":0,"text":"En el supuesto que el proceso de selección en segunda convocatoria sea nuevamente declarado desierto, el despacho rectoral dispondrá que la adquisición o contratación se realice a través de la modalidad de Adquisición Directa."}]}]},{"capId":"CAPÍTULO II","capNombre":"CANCELACIÓN DE PROCESO DE SELECCIÓN","articulos":[{"n":96,"parrafos":[{"lvl":0,"text":"El proceso de selección, puede ser cancelado mediante resolución rectoral o, en su caso, mediante acuerdo de Consejo Directivo, en ambos casos previa propuesta debidamente motivada que podrá ser presentada por el CAD, área usuaria o Dirección de Planificación y Desarrollo, en los siguientes y respectivos supuestos:"},{"lvl":2,"text":"Cuando los Términos de Referencia sean incompatibles con lo ordenado por la resolución que autoriza la adquisición."},{"lvl":2,"text":"Cuando el área usuaria no dé respuesta oportuna a los requerimientos del CAD para la absolución de consultas de carácter técnico en los plazos estipulados en las bases administrativas."},{"lvl":2,"text":"Por desaparición de la necesidad de adquisición o contratación."},{"lvl":2,"text":"Por falta de presupuesto."},{"lvl":2,"text":"Otras causas que imposibiliten la continuidad del proceso."}]}]}]},{"id":"TÍTULO VIII","nombre":"DE LOS CONTRATOS","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO ÚNICO","capNombre":"ELABORACIÓN, SUSCRIPCIÓN Y EJECUCIÓN DEL CONTRATO","articulos":[{"n":97,"parrafos":[{"lvl":0,"text":"La Oficina de Logística solicita al postor ganador, la entrega en el plazo de cinco (5) días hábiles, de todos los documentos y garantías necesarios para la elaboración del contrato, bajo responsabilidad."}]},{"n":98,"parrafos":[{"lvl":0,"text":"Los documentos que, con carácter enunciativo mas no limitativo, deben presentar el proveedor para la elaboración y suscripción del contrato, son:"},{"lvl":0,"text":"98.1. Persona jurídica"},{"lvl":2,"text":"Ficha RUC con antigüedad no mayor de treinta (30) días"},{"lvl":2,"text":"Vigencia de poder en copia certificada, emitida por SUNARP, con antigüedad no mayor de treinta (30) días"},{"lvl":2,"text":"Copia literal del acto de constitución de la empresa emitida por SUNARP, con una antigüedad no mayor a 30 días"},{"lvl":2,"text":"DNI del representante legal"},{"lvl":2,"text":"Carta fianza en garantía de fiel cumplimiento del contrato"},{"lvl":2,"text":"Demás documentos y exigencias que establezcan las bases administrativas del proceso de selección o que resulten exigibles por mandato legal."},{"lvl":0,"text":"98.2. Persona natural"},{"lvl":1,"text":"Ficha RUC con antigüedad no mayor de treinta (30) días"},{"lvl":1,"text":"DNI de la persona natural"},{"lvl":1,"text":"Carta fianza en garantía de fiel cumplimiento del contrato"},{"lvl":1,"text":"Demás documentos y exigencias que establezcan las bases administrativas del proceso de selección o que resulten exigibles por mandato legal."},{"lvl":0,"text":"98.3. Consorcio"},{"lvl":1,"text":"Contrato de consorcio con firma legalizada de todos los consorciados"},{"lvl":1,"text":"Ficha RUC de cada una de las empresas consorciadas."},{"lvl":1,"text":"Vigencia de poder del representante común del consorcio, con una antigüedad no mayor a treinta (30) días"},{"lvl":1,"text":"Vigencia de poder del representante de cada una de las empresas consorciadas."},{"lvl":1,"text":"DNI del representante común del consorcio, y de los representantes de las empresas consorciadas."},{"lvl":1,"text":"Carta fianza en garantía de fiel cumplimiento del contrato"},{"lvl":1,"text":"Demás documentos y exigencias que establezcan las bases administrativas del proceso de selección o que resulten exigibles por mandato legal."}]},{"n":99,"parrafos":[{"lvl":0,"text":"Una vez obtenidos los documentos a que se refiere el artículo precedente, la Oficina de Logística los remite a la Oficina de Asesoría Jurídica, conjuntamente con el expediente de contratación, para la elaboración del contrato."},{"lvl":0,"text":"El expediente de contratación está conformado por:"},{"lvl":2,"text":"Requisición"},{"lvl":2,"text":"Expediente Técnico, de ser el caso"},{"lvl":2,"text":"Términos de Referencia o especificaciones técnicas"},{"lvl":2,"text":"Bases administrativas, de ser el caso"},{"lvl":2,"text":"Resolución Rectoral que aprueba las bases administrativas, de ser el caso"},{"lvl":2,"text":"Propuesta técnica y económica del postor ganador"},{"lvl":2,"text":"Acta de otorgamiento de la buena pro y/o análisis comparativo de propuestas según sea el caso."},{"lvl":2,"text":"Resolución Rectoral ratificatoria de la buena pro en los casos que corresponda (concursos por invitación y por convocatoria abierta)"},{"lvl":2,"text":"Orden de Compra o de Servicio"}]},{"n":100,"parrafos":[{"lvl":0,"text":"La Oficina de Asesoría Jurídica, elaborará el contrato, el cual debe contener con carácter enunciativo mas no limitativo, los antecedentes, su objeto, contraprestación, forma de pago de la contraprestación, plazo de la prestación y vigencia contractual, obligaciones de las partes, garantías, penalidades, causales de resolución contractual, procedimiento de resolución contractual, solución de controversias, entre otros términos contractuales que por ley o las bases administrativas del proceso de selección, resulten necesarias u obligatorias."},{"lvl":0,"text":"La Oficina de Asesoría Jurídica remitirá la propuesta de contrato a la Oficina de Logística, para su suscripción por las partes contratantes, en el plazo no mayor de cinco (05) días hábiles contados a partir de recibido el expediente de contratación, debidamente saneado."}]},{"n":101,"parrafos":[{"lvl":0,"text":"El contrato deberá ser suscrito por el proveedor en el plazo de tres (03) hábiles de notificado por la Oficina de Logística."},{"lvl":0,"text":"Una vez suscrito el contrato, la Oficina de Logística, en el día, lo elevará a la Dirección de Administración quien, a su vez, hará lo propio a Rectorado para su formalización."}]},{"n":102,"parrafos":[{"lvl":0,"text":"En caso el proveedor formule observaciones al contrato, la Oficina de Logística, en el día, remitirá las observaciones a la Oficina de Asesoría Jurídica para absolución y/o pronunciamiento en el plazo que no debe exceder de dos (02) días hábiles."}]},{"n":103,"parrafos":[{"lvl":0,"text":"Suscrito el contrato por ambas partes, la Oficina de Logística remite una copia del contrato al proveedor, a la Oficina de Contabilidad, a la Dirección de Administración y a la Oficina de Asesoría Jurídica, para los fines propios de sus funciones."},{"lvl":0,"text":"Adjunto al contrato se deberá remitir al proveedor la respectiva orden de compra o de servicio, según corresponda."},{"lvl":0,"text":"La Oficina de Logística será responsable del archivo adecuado del contrato suscrito por las partes en el expediente de contratación, tal como se establece en el artículo N° 42 del presente reglamento."}]},{"n":104,"parrafos":[{"lvl":0,"text":"El contrato debe contener una cláusula referente al tratamiento de datos personales según lo estipulado en la Ley N° 29733, Ley de protección de datos personales y su Reglamento, Decreto Supremo N° 003-2013-JUS."}]},{"n":105,"parrafos":[{"lvl":0,"text":"La formalización del contrato es obligatoria en los casos establecidos en el Anexo 02 del presente reglamento."}]},{"n":106,"parrafos":[{"lvl":0,"text":"El contrato es obligatorio para las partes y se regula por las bases administrativas del proceso de selección, el presente Reglamento y las normas del Código Civil, en lo que corresponda."}]},{"n":107,"parrafos":[{"lvl":0,"text":"Los derechos y obligaciones que se deriven de los contratos no podrán cederse bajo ninguna circunstancia, ni en forma total ni parcial; salvo autorización expresa y por escrito de la Universidad."}]},{"n":108,"parrafos":[{"lvl":0,"text":"Queda prohibida la subcontratación de la prestación sea por adquisición de bienes, servicios, consultorías, o ejecución de obras; salvo autorización expresa y por escrito de la Universidad."}]},{"n":109,"parrafos":[{"lvl":0,"text":"Cualquier modificación contractual deberá formalizarse por escrito por ambas partes, a través de la adenda respectiva."}]},{"n":110,"parrafos":[{"lvl":0,"text":"En el contrato se estipulará las penalidades por retraso en el cumplimiento de entrega o de la prestación del servicio, consultoría o ejecución de obra, en las fechas pactadas."},{"lvl":0,"text":"Las penalidades serán aplicadas en función a lo establecido en las bases administrativas o en su caso, por lo establecido en el contrato correspondiente. En caso, las penalidades sean igual o mayor al 10% del monto del contrato, la Universidad tendrá la facultad de resolver el mismo."},{"lvl":0,"text":"Los proveedores quedan obligados ante la Universidad para responder por los defectos y vicios ocultos de los bienes, de los servicios prestados, o de las obras ejecutadas, y por cualquier otra responsabilidad derivada del contrato, conforme a lo establecido en el Código Civil."}]},{"n":111,"parrafos":[{"lvl":0,"text":"En los supuestos de resolución por incumplimiento de obligaciones contractuales atribuibles al contratista, debe estipularse en el contrato el derecho de la Universidad a la indemnización correspondiente por los daños y perjuicios que pudiera derivarse de los incumplimientos contractuales."}]}]}]},{"id":"TÍTULO IX","nombre":"DE LOS ADELANTOS Y GARANTÍAS CONTRACTUALES","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"ADELANTOS","articulos":[{"n":112,"parrafos":[{"lvl":0,"text":"En los contratos de adquisición de bienes, no se otorgará, ningún pago por adelantado; salvo en casos excepcionales debidamente garantizados o justificados por escrito con medios probatorios de carácter objetivo."}]},{"n":113,"parrafos":[{"lvl":0,"text":"En los contratos de locación de servicios, no se otorgará ningún pago por adelantado; salvo en casos excepcionales, a solicitud del proveedor o contratista, debidamente garantizados y justificados con los respectivos medios probatorios."}]},{"n":114,"parrafos":[{"lvl":0,"text":"En los contratos de ejecución de obras, a solicitud del proveedor o contratista, puede otorgarse adelanto directo hasta el 20% del monto contractual."}]},{"n":115,"parrafos":[{"lvl":0,"text":"En todos los casos de adelantos de pago, se exigirá como condición: (i) Solicitud previa y por escrito que presentará el proveedor dentro del plazo que se estipule en el contrato, en la que expresará el porcentaje del adelanto que no debe exceder del 20% del monto contractual; (ii) Garantía suficiente mediante carta fianza bancaria que el interesado adjuntará a su solicitud; y (iii) Comprobante de pago contable y auditable por el monto del adelanto."}]}]},{"capId":"CAPÍTULO II","capNombre":"GARANTÍAS CONTRACTUALES","articulos":[{"n":116,"parrafos":[{"lvl":0,"text":"Las garantías contractuales son compromisos de pago que respaldan el cumplimiento de las obligaciones contraídas por las partes contratantes."}]},{"n":117,"parrafos":[{"lvl":0,"text":"Los proveedores, obligatoriamente deben garantizar:"},{"lvl":2,"text":"Los anticipos o adelantos de pago que soliciten y reciban."},{"lvl":2,"text":"El fiel cumplimiento de los contratos."},{"lvl":2,"text":"Las que por Ley especial fuesen obligatorias."},{"lvl":0,"text":"Se exceptúa de la garantía de fiel cumplimiento del contrato: (i) Las contrataciones cuyo monto contractual sea inferior a 15 UIT; (ii) Cuando el plazo de la prestación sea inferior a 30 días naturales y el pago de la contraprestación se realice contra entrega del objeto contractual."},{"lvl":0,"text":"Asimismo, se exceptúan de la exigencia de garantía de fiel cumplimiento las contrataciones de seguros, licencias de software y otros similares, cuyas obligaciones, en todo caso, quedan"},{"lvl":0,"text":"sujetas a las reglas de los contratos por adhesión u otras que corresponda, previa validación de la oficina de Logística."}]},{"n":118,"parrafos":[{"lvl":0,"text":"Solamente se admitirá como garantía contractual las Cartas Fianzas emitidas por entidades bancarias de primer orden o empresas autorizadas por la Superintendencia de Banca y Seguros del Perú- SBS y AFP."}]},{"n":119,"parrafos":[{"lvl":0,"text":"El monto porcentual de las garantías contractuales será:"},{"lvl":1,"text":"La Carta Fianza de garantía de fiel cumplimiento del contrato, deberá emitirse por el 10% del valor total del contrato, y con un plazo de vigencia igual al plazo del contrato más noventa (90) días adicionales como mínimo, pudiendo establecerse plazos mayores en las bases, según se considere conveniente."},{"lvl":1,"text":"La Carta Fianza de garantía de adelanto será igual al 100% del monto de adelanto."}]},{"n":120,"parrafos":[{"lvl":0,"text":"Las cartas fianzas, deberán ser de realización automática a solo requerimiento, incondicional e irrevocable, sin beneficio de excusión, emitida por una entidad bancaria de primer orden, o empresa autorizada por la Superintendencia de Banca y Seguros y AFP, con antigüedad mínima de cinco (5) años en el mercado. Las cartas fianzas deberán ser administradas por la Oficina de Contabilidad y Finanzas."}]},{"n":121,"parrafos":[{"lvl":0,"text":"Las garantías serán ejecutadas por incumplimiento de las obligaciones contenidas en el contrato, sin perjuicio de las acciones legales que se considere pertinente conforme a lo establecido en el contrato y en la normatividad vigente."}]}]}]},{"id":"TÍTULO X","nombre":"SANCIONES","grupos":[{"capId":"","capNombre":"","articulos":[]},{"capId":"CAPÍTULO I","capNombre":"DE LAS SANCIONES A LOS PROVEEDORES","articulos":[{"n":122,"parrafos":[{"lvl":0,"text":"Los postores y/o proveedores que incurran en alguno de los supuestos detallados en este artículo, serán inhabilitados de modo definitivo para participar como proveedores o contratistas de la Universidad:"},{"lvl":1,"text":"Cuando injustificadamente incumplan las prestaciones y demás obligaciones contractuales y que, además, el contrato haya sido objeto de resolución contractual por causa atribuible al contratista."},{"lvl":1,"text":"Cuando proporcionen información falsa, adulterada, o que actúen de mala fe en los procesos de selección, de contratación o ejecución contractual."}]}]},{"capId":"CAPÍTULO II","capNombre":"DE LAS FALTAS Y SANCIONES INTERNAS","articulos":[{"n":123,"parrafos":[{"lvl":0,"text":"La contravención de lo dispuesto en el presente reglamento por los directivos y/o colaboradores de la Universidad, constituye falta laboral; cuyos hechos serán puestos en conocimiento de la Dirección de Recursos Humanos cuando se trate de personal administrativo, del Rectorado cuando se trate de personal administrativo de dirección, y de la respectiva Facultad cuando se trate de personal docente, de conformidad con el reglamento docente."}]},{"n":124,"parrafos":[{"lvl":0,"text":"Las acciones u omisiones en que incurran los órganos de adquisición para favorecer de cualquier manera a un determinado proveedor o contratista, constituyen falta laboral, y será sancionada conforme a las normas del régimen laboral de la actividad privada en el caso de personal administrativo y, conforme al reglamento docente en caso se trate de personal docente ordinario; sin perjuicio de las acciones legales que pudieran interponerse en caso hubieran causado perjuicio a la Universidad."}]}]}]}],"intro":"El presente Reglamento de Adquisiciones es el instrumento normativo que, de manera integral, regula los procesos y procedimientos técnicos y administrativos para la adquisición de bienes, prestación de servicios, consultorías y ejecución de obras, requeridos por las diferentes dependencias de la Universidad Privada Antenor Orrego siendo sus disposiciones de observancia y cumplimiento obligatorio.","disposiciones":[{"label":"PRIMERA","text":"El presente reglamento no es de aplicación para la adquisición de bienes inmuebles, la misma que en todo caso, se sujetará a la autorización y aprobación del Consejo Directivo, de conformidad con sus atribuciones estatutarias."},{"label":"SEGUNDA","text":"Los contratos de arrendamiento, en los cuales la Universidad tenga la condición de arrendatario serán considerados como una contratación de servicios sujeta a las disposiciones del presente reglamento."},{"label":"TERCERA","text":"En materia de adquisiciones y contrataciones, ninguna dirección, oficina o dependencia administrativa de la Universidad tiene facultad normativa para aprobar directivas, lineamientos, protocolos o cualquier otro instrumento regulatorio, contrarios al presente Reglamento. El incumplimiento o inobservancia de lo establecido en el presente artículo, así como, los que elaboren, revisen, aprueben y ejecuten instrumentos normativos contrarios al presente Reglamento, incurrirán en falta laboral."},{"label":"CUARTA","text":"Casos no previstos en el presente Reglamento Los casos no previstos en este Reglamento serán puestos a consideración del Consejo Directivo, con la debida motivación, para que éste emita la decisión correspondiente."},{"label":"QUINTA","text":"Disposición Derogatoria Queda derogado el Reglamento de Adquisiciones aprobado mediante Resolución Rectoral N° 2223-2008-R-UPAO, modificado con las Resoluciones Rectorales N° 1113-2011-R-UPAO, N° 5801-2011-R-UPAO, N° 5753-2012-R-UPAO, N° 5726-2013-R-UPAO, N° 3277-2015-RUPAO, N° 2657-2019-R-UPAO. Asimismo, queda derogada la actualización del reglamento que fuera aprobada mediante Resolución N° 316-2021-CD-UPAO de fecha 4 de noviembre de 2021."},{"label":"SEXTA","text":"Vigencia El presente Reglamento entra en vigencia a partir del día siguiente de su publicación en el portal de transparencia de la Universidad."}],"controlCambios":[["VERSIÓN","FECHA DE EDICIÓN","DESCRIPCIÓN DEL CAMBIO","MOTIVO"],["03","26/11/2024","Uso del nuevo formato de Reglamento. Actualización integral del contenido del Reglamento.","Actualización del documento por resolución N° 260-2024-CD-UPAO."],["02","04/11/2021","Uso del nuevo formato de Reglamento. Se agregaron los siguientes títulos: “Gestión de requisiciones”, “Registro y evaluación de proveedores”, “Postores”, “Propuestas”, “Buena Pro”, “Contratos”, “Área Usuaria”, “Convocatoria Desierta” y “Exoneraciones”. Se modificó la conformación del Comité de Adquisiciones, funciones del Comité de Adquisiciones, funciones del Secretario Técnico del Comité, lo que debe contener la publicación de la convocatoria, sanciones, convocatoria desierta y exoneraciones. Se eliminaron los principios del artículo 3. Se agregaron los siguientes anexos: Anexo 01. Niveles de aprobación de requisiciones Anexo 02. Lineamientos para la elaboración del contrato Anexo 03. Modalidad de adquisición según cuantía Anexo 04. Niveles de aprobación de órdenes de compra Anexo 05. Documentos a elaborar en los procesos de convocatoria Anexo 06. Multialmacenes UPAO Los niveles de aprobación de requisiciones del anexo 01 y de órdenes de compra del anexo 04 dejan sin efecto los niveles indicados en la “Directiva sobre los niveles de aprobación de documentos electrónicos” y sus modificaciones, aprobado en sesión del Consejo de fecha 29 de noviembre de 2017 con resolución N.° 385-2017-CD-UPAO.","Procedimiento de “Control de Información Documentada”, código INS-OGPR-P-01, aprobado con resolución N.° 6-2019-CD-UPAO, del 14 de enero de 2019, el cual contiene un formato de Reglamento. Organizar los documentos normativos de la Universidad según la jerarquía de documentos aprobada, evitando la descripción procedimental en los reglamentos y referenciando a los reglamentos específicos. Integración y mejora de diferentes documentos que norman los procesos de adquisiciones: Oficio 0137-2016-DAD-UPAO, el cual aprueba los lineamientos para la elaboración de contratos. Directiva sobre los niveles de aprobación de documentos electrónicos, aprobado en sesión del Consejo Directivo de fecha 29 de noviembre de 2017 con resolución N.° 385- 2017-CD-UPAO, y sus modificaciones: Resolución N.° 249-2018-CD-UPAO, la cual aprueba la generación de un nivel más dentro de la cola de aprobación para la Dirección Ejecutiva de la filial UPAO Piura Resolución N.° 396-2019-CD-UPAO, la cual aprueba modificar los niveles de aprobación de documentos electrónicos del oficio N.° 1601-2019-DAD-UPAO. Resolución N.° 755-2020-CD-UPAO, la cual aprueba retirar transitoriamente al Director Ejecutivo de la filial UPAO Piura en el flujo de aprobación de todo documento electrónico del oficio N.° 202-2020-DAD-UPAO Resolución N.° 800-2020-R-UPAO, la cual aprueba modificar transitoriamente la cola de aprobación de las oficinas que dependen de Rectorado Resolución N.° 374-2020-CD-UPAO, la cual aprueba que la DAD apruebe las órdenes de compra mayores a 15 UIT hasta 25 UIT."]],"anexos":[{"titulo":"Anexo 01. Niveles de aprobación de requisiciones","rows":[["REQUISICIONES DE COMPRA GASTOS CORRIENTES DESCENTRALIZADOS"],["REQUISICIONES","MONTOS","NIVELES DE APROBACIÓN"],["","","Nivel 1","Nivel 2","Nivel 3","Nivel 4","Nivel 5"],["En general","Hasta 1 UIT","Jefe de unidad solicitante","Jefe de la OCF","-","-","-"],["","Más de 1 UIT","Jefe de unidad solicitante","Jefe del Pliego Presupuestario","Jefe de la OCF","-","-"],["","","Jefe de unidad solicitante (depende de Rectorado)","Jefe de la OCF","Rectorado","-","-"],["Centros de Producción y centros de Salud","Hasta 1 UIT","Jefe de unidad solicitante","Jefe de la OCP y Jefe de la OCS","Jefe de la OCF","-","-"],["","Más de 1 UIT","Jefe de unidad solicitante","Jefe de la OCP y Jefe de la OCS","Jefe del Pliego Presupuestario","Jefe de la OCF","-"],["Escuela de Posgrado (Dirección Académica)","Hasta 1 UIT","Director Académico","Jefe de la OCF","-","-","-"],["","Más de 1 UIT","Director Académico","Decano Escuela Posgrado","Jefe de la OCF","",""],["Facultades (Dirección Académica de Segunda Especialidad)","Hasta 1 UIT","Director académico segunda especialidad","Jefe de la OCF","","",""],["","Más de 1 UIT","Director académico segunda especialidad","Decano","Jefe de la OCF","",""],["Filial Piura","Hasta 1 UIT","Jefe de unidad solicitante","Jefe de la OCF","","",""],["Filial Piura (Oficinas Administrativas)","Más de 1 UIT","Jefe de unidad solicitante","Jefe la OGAD de Piura","Jefe de la OCF","Jefe de la OLOG","Director Ejecutivo de Piura"],["Filial Piura (Oficinas Académicas)","Más de 1 UIT","Jefe de unidad solicitante","Jefe la OGA de Piura","Jefe de la OCF","Jefe de la OLOG","Director Ejecutivo de Piura"],["REQUISICIONES DE COMPRA GASTOS CORRIENTES CENTRALIZADOS E INVERSIONES"],["REQUISICIONES","MONTOS","NIVELES DE APROBACIÓN"],["","","Nivel 1","Nivel 2","Nivel 3","Nivel 4","Nivel 5"],["En general","-","Jefe de unidad solicitante","Jefe de la OCF","Jefe de la OLOG","Jefe del Pliego Presupuestario","-"],["","Hasta 1 UIT","Jefe de unidad solicitante","Jefe de la OCF","-","-","-"],["En general OSGM","Más de 1 UIT","Jefe de unidad solicitante","Jefe de la OCF","Director de Administración","-","-"],["Centros de Producción y Centros de Salud","-","Jefe de unidad solicitante","Jefe de la OCP y Jefe de la OCS","Jefe de la OCF","Jefe de la OLOG","Director de Desarrollo y Producción"],["Escuela de Posgrado (Dirección Académica)","-","Director académico","Jefe de la OCF","Jefe de la OLOG","Decano Escuela de Posgrado","-"],["Facultades (Dirección Académica de Segunda Especialidad)","-","Director académico segunda especialidad","Jefe de la OCF","Jefe de la OLOG","Decano","-"],["Filial Piura (Oficinas Administrativas)","-","Jefe de unidad solicitante","Jefe de la OGAD de Piura","Jefe de la OCF","Jefe de la OLOG","Director Ejecutivo de Piura"],["Filial Piura (Oficinas Académicas)","-","Jefe de unidad solicitante","Jefe de la OGA de Piura","Jefe de la OCF","Jefe de la OLOG","Director Ejecutivo de Piura"]]},{"titulo":"","rows":[["REQUISICIONES DE SERVICIOS DE OBRAS (CONSTRUCCIONES NUEVAS / HABILITACIONES)"],["NIVELES DE APROBACIÓN"],["Nivel 1","Nivel 2","Nivel 3"],["Jefe de la OGPY","Director de Desarrollo y Producción","Jefe de la OCF"]]},{"titulo":"","rows":[["REQUISICIONES DE ALMACÉN"],["NIVELES DE APROBACIÓN"],["REQUISICIONES","Nivel 1","Nivel 2","Nivel 3","Nivel 4"],["En general","Jefe de unidad solicitante","Jefe de la OCF","-","-"],["Para reposición de bienes de stock de almacén (En general)","Jefe de unidad solicitante","Jefe de la OLOG","Jefe de la OCF","-"],["Para reposición de bienes de stock de Centros de Producción y Centros de Salud)","Jefe de unidad solicitante","Jefe de la OCP y OCS","Jefe de la OLOG","Jefe de la OCF"]]},{"titulo":"Anexo 02. Lineamientos para la elaboración de contratos","rows":[["TIPO DE ADQUISICIÓN","CUANTÍA","LINEAMIENTOS"],["Bienes","Menor a 5 UIT","No requiere elaboración de contrato. Emisión de orden de compra. Forma de Pago: A la entrega del bien y/o de acuerdo a las condiciones establecidas en la orden de compra. Garantía comercial y soporte técnico, de ser el caso"],["","Igual o mayor a 5 UIT y menor a 15 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la adquisición de los bienes. Forma de Pago: A la entrega del bien y/o de acuerdo a las condiciones ofertadas, según propuesta técnica y económica. Garantía comercial y soporte técnico, de ser el caso"],["","Igual o mayor a 15 UIT y menor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la adquisición de los bienes. Forma de Pago: A la entrega del bien y/o de acuerdo a las condiciones ofertadas, según propuesta técnica y económica. Garantía comercial y soporte técnico, de ser el caso Garantías: (i) Carta Fianza de Fiel Cumplimiento del contrato y (ii) Carta Fianza por pago adelantado, de ser el caso, conforme a lo dispuesto en el artículo N° 116 del presente reglamento."],["","Igual o mayor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la adquisición de los bienes Resolución Rectoral que aprueba el otorgamiento de la buena pro o exonera del proceso de selección. Forma de Pago: De conformidad a las bases administrativas y condiciones ofertadas, según propuesta técnica y económica ganadora de la buena pro. Garantías: (i) Carta Fianza de Fiel Cumplimiento del contrato y (ii) Carta Fianza por pago adelantado, de ser el caso, conforme a las bases administrativas y a lo dispuesto en el artículo N° 116 del presente reglamento."],["Servicios y Consultorías","Menor a 3 UIT","No requiere elaboración de contrato. Emisión de orden de servicio. Forma de Pago: A la culminación de la prestación, previa conformidad del servicio y demás condiciones establecidas en la orden de servicio."],["","Igual o mayor a 3 UIT y menor a 15 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la prestación del servicio y/o consultoría. Forma de Pago: A la culminación de la prestación del servicio o de acuerdo a lo establecido en la orden de servicio o condiciones ofertadas, según propuesta técnica y económica."],["","Igual o mayor a 15 UIT y menor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la prestación del servicio y/o consultoría. Forma de Pago: A la culminación de la prestación del servicio o de acuerdo a lo establecido en la orden de servicio o condiciones ofertadas, según propuesta técnica y económica. Garantías: (i) Carta Fianza de Fiel Cumplimiento del contrato y (ii) Carta Fianza por pago adelantado, de ser el caso, conforme a lo dispuesto en el artículo N° 116 del presente reglamento."],["","Igual o mayor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la prestación del servicio o consultoría Resolución Rectoral que aprueba el otorgamiento de la buena pro o exonera del proceso de selección. Forma de Pago: De conformidad a las bases administrativas y condiciones ofertadas, según propuesta técnica y económica ganadora de la buena pro. Garantías: (i) Carta Fianza de Fiel Cumplimiento del contrato y (ii) Carta Fianza por pago adelantado, de ser el caso, conforme a las bases administrativas y a lo dispuesto en el artículo N° 116 del presente reglamento."],["Obras","Menor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la ejecución del proyecto, según expediente técnico. Forma de Pago: Al término de la ejecución de la obra o según condiciones ofertadas en la propuesta técnica y económica. Garantías: Carta Fianza por adelanto, de ser el caso, cuyo monto no podrá superar el 20% del valor de la contratación."],["","Igual o mayor a 23 UIT","Requiere elaboración de Contrato. Resolución Rectoral que autoriza la ejecución del proyecto, según expediente técnico. Resolución Rectoral que aprueba el otorgamiento de la buena pro o exonera del proceso de selección. Forma de pago: Por valorizaciones, de acuerdo a lo establecido en las bases administrativas y expediente técnico de obra. Garantías: (i) Carta Fianza de Fiel Cumplimiento del contrato y (ii) Carta Fianza por adelanto, de ser el caso, cuyo monto no podrá superar el 20% del valor de la contratación."]]},{"titulo":"Anexo 03. Modalidades de procesos de selección de proveedores","rows":[["MODALIDAD DE PROCESO DE SELECCIÓN","MONTO EN SOLES (S/)","ÓRGANO ENCARGADO DEL PROCESO DE SELECCIÓN","POSTORES INVITADOS"],["Convocatoria Abierta","Igual o mayor a 2300 UIT","Comité de Adquisiciones","Indeterminado"],["Concurso por Invitación","Igual o mayor a 23 UIT y menor a 2300 UIT","Comité de Adquisiciones","Mínimo: 5"],["Adquisición Directa de Menor Cuantía","Mayor a 1.5 UIT y menor a 23 UIT","Oficina de Logística","Mínimo: 3"],["Adquisición Directa de Mínima Cuantía","Igual o menor a 1.5 UIT","Oficina de Logística","Mínimo: 2"]]},{"titulo":"Anexo 04. Niveles de aprobación de órdenes de compra o de servicio","rows":[["NIVELES DE APROBACIÓN DE ÓRDENES DE COMPRA O DE SERVICIO"],["Orden de Compra o Servicio","Nivel 1","Nivel 2"],["Menor o igual a 15 UIT","Jefe de la OLOG","-"],["Mayor a 15 UIT","Jefe de la OLOG","Director de Administración"]]}]};
+
+/* ===== Curated reference ===== */
+const MODALIDADES=[
+  {amt:"≤ 1.5 UIT",nm:"Adq. Directa · Mínima Cuantía",org:"Logística",inv:"mín. 2 postores",cad:false},
+  {amt:"> 1.5 – < 23 UIT",nm:"Adq. Directa · Menor Cuantía",org:"Logística",inv:"mín. 3 postores",cad:false},
+  {amt:"≥ 23 – < 2300 UIT",nm:"Concurso por Invitación",org:"Comité de Adq.",inv:"mín. 5 postores",cad:true},
+  {amt:"≥ 2300 UIT",nm:"Convocatoria Abierta",org:"Comité de Adq.",inv:"postores indeterminado",cad:true}
+];
+const CONTRATO=[
+  {k:"Bienes",v:"<b>&lt; 5 UIT:</b> sin contrato (orden de compra). <b>≥ 5 UIT:</b> contrato + R.R. <b>≥ 15 UIT:</b> además carta fianza."},
+  {k:"Servicios",v:"<b>&lt; 3 UIT:</b> sin contrato (orden de servicio). <b>≥ 3 UIT:</b> contrato + R.R. <b>≥ 15 UIT:</b> además carta fianza."},
+  {k:"Obras",v:"Siempre contrato y R.R. que autoriza la ejecución. <b>≥ 23 UIT:</b> además R.R. de buena pro."}
+];
+const ORDENES=[
+  {k:"≤ 15 UIT",v:"Jefe de Logística (OLOG)"},
+  {k:"&gt; 15 UIT",v:"Jefe de Logística + <b>Director de Administración</b>"}
+];
+const GARANTIAS=[
+  {mk:"10%",t:"<b>Fiel cumplimiento:</b> carta fianza por el 10% del valor del contrato; vigencia = plazo del contrato + 90 días mínimo."},
+  {mk:"Excep.",t:"<b>Se exceptúa</b> si el monto es &lt; 15 UIT, o si el plazo es &lt; 30 días y el pago es contra entrega (también seguros y licencias de software)."},
+  {mk:"100%",t:"<b>Adelanto:</b> carta fianza por el 100% del monto del adelanto."},
+  {mk:"20%",t:"<b>Obras:</b> adelanto directo de hasta el 20% del monto contractual. En bienes/servicios solo excepcional y garantizado."}
+];
+
+/* ===== Helpers ===== */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+
+const ART_INDEX={};
+REGLAMENTO.titulos.forEach((t,ti)=>t.grupos.forEach(g=>g.articulos.forEach(a=>{ART_INDEX[a.n]={tIdx:ti,parrafos:a.parrafos};})));
+const MAX_ART=Math.max(...Object.keys(ART_INDEX).map(Number));
+function anexoIdxByNum(n){return REGLAMENTO.anexos.findIndex(a=>a.titulo&&new RegExp('Anexo\\s*0?'+n+'\\b').test(a.titulo));}
+function refArt(n){return n>=1&&n<=MAX_ART?`<span class="ref-link" onclick="showArticle(${n})">Art. ${n}</span>`:'Art. '+n;}
+function refAnexo(n){const i=anexoIdxByNum(n);return i>=0?`<span class="ref-link" onclick="showAnexo(${i})">Anexo ${('0'+n).slice(-2)}</span>`:'Anexo '+n;}
+
+/* ===== Reference rail ===== */
+function renderRail(){
+  document.getElementById('card-modalidad').innerHTML=MODALIDADES.map(m=>`<div class="scale-row"><div class="scale-amt">${m.amt}</div><div class="scale-info"><div class="nm">${m.nm}</div><div class="meta"><span class="pill ${m.cad?'cad':'org'}">${m.org}</span><span class="pill">${m.inv}</span></div></div></div>`).join('');
+  document.getElementById('card-contrato').innerHTML=CONTRATO.map(r=>`<tr><td class="k">${r.k}</td><td class="v">${r.v}</td></tr>`).join('');
+  document.getElementById('card-orden').innerHTML=ORDENES.map(r=>`<tr><td class="k">${r.k}</td><td class="v">${r.v}</td></tr>`).join('');
+  document.getElementById('card-garantias').innerHTML=GARANTIAS.map(g=>`<li><span class="mk">${g.mk}</span><span>${g.t}</span></li>`).join('');
+}
+
+/* ===== View switching ===== */
+let _inSetView=false;
+function setView(v){
+  document.getElementById('view-asistente').hidden=(v!=='asistente');
+  document.getElementById('view-reglamento').hidden=(v!=='reglamento');
+  document.getElementById('tab-asistente').classList.toggle('active',v==='asistente');
+  document.getElementById('tab-reglamento').classList.toggle('active',v==='reglamento');
+  // safety net: if the regulation panel is ever empty, build it now
+  if(v==='reglamento' && !_inSetView && !document.getElementById('reg-content').innerHTML.trim()){
+    _inSetView=true; showTitulo(0); _inSetView=false;
+  }
+  window.scrollTo({top:0});
+}
+
+/* ===== Calculadora ===== */
+let TIPO='bien';
+function tipoLabel(){return TIPO==='bien'?'bien':TIPO==='servicio'?'servicio':'obra';}
+function setTipo(t){
+  TIPO=t;
+  document.querySelectorAll('#seg-tipo button').forEach(b=>b.classList.toggle('on',b.dataset.tipo===t));
+  renderCalc();
+}
+function currentMonto(){
+  const raw=document.getElementById('monto').value.replace(',','.').trim();
+  if(raw==='')return null;
+  const v=parseFloat(raw);
+  return (isNaN(v)||v<=0)?null:v;
+}
+function onMontoInput(){ renderCalc(); }
+function clearCalc(){
+  document.getElementById('calc-result').innerHTML=`<div class="calc-empty"><div class="ce-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><div class="ce-tx">Escribe arriba el <b>monto en UIT</b> y te muestro la ruta para ${(TIPO==='obra'?'una <b>obra</b>':'un <b>'+tipoLabel()+'</b>')}: modalidad, contrato, garantías y nivel de aprobación.</div></div>`;
+}
+
+function iconYes(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';}
+function iconNo(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';}
+function iconInfo(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="11"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';}
+
+function renderCalc(){
+  const monto=currentMonto();
+  if(monto===null){clearCalc();return;}
+  const tipo=TIPO;
+
+  // modalidad
+  let mod;
+  if(monto<=1.5) mod={nm:"Adquisición Directa — Mínima Cuantía",org:"Oficina de Logística",inv:"mínimo 2 proveedores · basta 1 oferta válida",cad:false,arts:[65,66]};
+  else if(monto<23) mod={nm:"Adquisición Directa — Menor Cuantía",org:"Oficina de Logística",inv:"mínimo 3 proveedores · 2 ofertas válidas",cad:false,arts:[65,67]};
+  else if(monto<2300) mod={nm:"Concurso por Invitación",org:"Comité de Adquisiciones (CAD)",inv:"mínimo 5 proveedores invitados",cad:true,arts:[69,71]};
+  else mod={nm:"Concurso por Convocatoria Abierta",org:"Comité de Adquisiciones (CAD)",inv:"libre concurrencia de postores",cad:true,arts:[80,81]};
+
+  // contrato
+  let contrato;
+  if(tipo==='obra') contrato={req:true,txt:"Sí — las obras siempre requieren contrato y Resolución Rectoral que autoriza la ejecución.",arts:[19,23],anexo:2};
+  else if(tipo==='bien') contrato = monto<5
+    ? {req:false,txt:"No — bien menor a 5 UIT: se atiende con orden de compra, sin contrato.",arts:[39],anexo:2}
+    : {req:true,txt:"Sí — bien igual o mayor a 5 UIT: requiere contrato y Resolución Rectoral.",arts:[19,36],anexo:2};
+  else contrato = monto<3
+    ? {req:false,txt:"No — servicio menor a 3 UIT: se atiende con orden de servicio, sin contrato.",arts:[39],anexo:2}
+    : {req:true,txt:"Sí — servicio igual o mayor a 3 UIT: requiere contrato y Resolución Rectoral.",arts:[19,36],anexo:2};
+
+  // garantía fiel cumplimiento
+  let fianza = monto<15
+    ? {req:false,txt:"No exigible — monto menor a 15 UIT (excepción del Art. 117).",arts:[117]}
+    : {req:true,txt:"Sí — carta fianza por el 10% del valor del contrato, vigencia = plazo + 90 días mínimo. Excepción: plazo menor a 30 días naturales con pago contra entrega.",arts:[117,119]};
+
+  // aprobación de orden
+  let aprob = monto<=15
+    ? {who:"Jefe de la Oficina de Logística",arts:[40],anexo:4}
+    : {who:"Jefe de Logística + Director de Administración",arts:[40],anexo:4};
+
+  const linksHTML = (arts,anexo)=>{
+    let s = (arts||[]).map(refArt).join(' ');
+    if(anexo) s += ' ' + refAnexo(anexo);
+    return s;
+  };
+  const montoStr = (Number.isInteger(monto)?monto:monto.toFixed(monto*10%10?2:1));
+
+  const html = `<div class="result-card">
+    <div class="result-banner">
+      <div class="amt">${montoStr}<small> UIT</small></div>
+      <span class="tipo-tag">${tipo==='bien'?'Bien':tipo==='servicio'?'Servicio':'Obra'}</span>
+    </div>
+    <div class="result-rows">
+      <div class="rrow">
+        <div class="badge ${mod.cad?'info':'info'}">${iconInfo()}</div>
+        <div class="rc">
+          <div class="rlabel">Modalidad de selección</div>
+          <div class="rval">${mod.nm}</div>
+          <div class="rtags"><span class="tagpill ${mod.cad?'cad':'org'}">${mod.org}</span><span class="tagpill">${mod.inv}</span></div>
+          <div class="rmeta">Respaldo: ${linksHTML(mod.arts,3)}</div>
+        </div>
+      </div>
+      <div class="rrow">
+        <div class="badge ${contrato.req?'yes':'no'}">${contrato.req?iconYes():iconNo()}</div>
+        <div class="rc">
+          <div class="rlabel">¿Requiere contrato?</div>
+          <div class="rval">${contrato.req?'Sí requiere contrato':'No requiere contrato'}</div>
+          <div class="rmeta">${contrato.txt}</div>
+          <div class="rmeta">Respaldo: ${linksHTML(contrato.arts,contrato.anexo)}</div>
+        </div>
+      </div>
+      <div class="rrow">
+        <div class="badge ${fianza.req?'yes':'no'}">${fianza.req?iconYes():iconNo()}</div>
+        <div class="rc">
+          <div class="rlabel">Carta fianza de fiel cumplimiento</div>
+          <div class="rval">${fianza.req?'Sí exigible (10%)':'No exigible'}</div>
+          <div class="rmeta">${fianza.txt}</div>
+          <div class="rmeta">Respaldo: ${linksHTML(fianza.arts)}</div>
+        </div>
+      </div>
+      <div class="rrow">
+        <div class="badge info">${iconInfo()}</div>
+        <div class="rc">
+          <div class="rlabel">Aprobación de la orden de compra / servicio</div>
+          <div class="rval">${aprob.who}</div>
+          <div class="rmeta">Respaldo: ${linksHTML(aprob.arts,aprob.anexo)}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('calc-result').innerHTML=html;
+}
+
+/* ===== Search engine (BM25, offline) ===== */
+const STOP=new Set("de la el los las y o a en que del se un una por para con su sus al lo como mas más es son ser este esta estos estas cuando cuyo cuya cuyas cuyos si no le les ha han haber sobre entre cada e u".split(' '));
+const SUF=['amientos','imientos','aciones','iciones','amiento','imiento','adores','adoras','antes','ancia','encia','aban','aron','ando','iendo','arse','erse','irse','acion','icion','ciones','sion','cion','mente','idad','able','ible','ista','adas','ados','idas','idos','anza','ada','ado','ida','ido','oso','osa','ar','er','ir','as','os','es','an','en','o','a','e','s'];
+function stem(w){ if(w.length<5) return w; for(const sx of SUF){ if(w.length-sx.length>=4 && w.endsWith(sx)) return w.slice(0,-sx.length); } return w; }
+function tokenize(s){return norm(s).split(/[^a-z0-9ñ]+/).filter(t=>t.length>2&&!STOP.has(t)).map(stem);}
+
+const CORPUS=[];
+REGLAMENTO.titulos.forEach(t=>t.grupos.forEach(g=>g.articulos.forEach(a=>{
+  const raw=a.parrafos.map(p=>p.text).join(' ');
+  CORPUS.push({type:'art',ref:a.n,label:'Art. '+a.n,sub:t.id,raw});
+})));
+REGLAMENTO.anexos.forEach((a,idx)=>{ if(a.titulo&&a.rows){const raw=a.titulo+' '+a.rows.map(r=>r.join(' ')).join(' ');CORPUS.push({type:'anexo',ref:idx,label:a.titulo.replace(/\..*$/,'').trim(),sub:a.titulo.replace(/^Anexo\s*\d+\.\s*/,''),raw});}});
+REGLAMENTO.disposiciones.forEach(d=>CORPUS.push({type:'disp',ref:d.label,label:'D.F.',sub:'Disposición '+d.label,raw:d.label+' '+d.text}));
+// precompute
+let AVGDL=0;
+const DF={};
+CORPUS.forEach(d=>{
+  d.tokens=tokenize(d.raw);
+  d.len=d.tokens.length||1;
+  d.tf={};
+  d.tokens.forEach(t=>d.tf[t]=(d.tf[t]||0)+1);
+  new Set(d.tokens).forEach(t=>DF[t]=(DF[t]||0)+1);
+  AVGDL+=d.len;
+});
+AVGDL/=(CORPUS.length||1);
+const NDOCS=CORPUS.length;
+function bm25(query){
+  const qt=[...new Set(tokenize(query))];
+  if(!qt.length) return [];
+  const k1=1.5,b=0.75;
+  const out=[];
+  for(const d of CORPUS){
+    let s=0,hits=0;
+    for(const t of qt){
+      const f=d.tf[t]; if(!f) continue;
+      hits++;
+      const idf=Math.log(1+(NDOCS-DF[t]+0.5)/(DF[t]+0.5));
+      s+=idf*(f*(k1+1))/(f+k1*(1-b+b*d.len/AVGDL));
+    }
+    if(s>0){ if(hits>1) s*=(1+0.12*(hits-1)); out.push({d,score:s,qt}); }
+  }
+  out.sort((a,b)=>b.score-a.score);
+  return out;
+}
+function snippet(text,qt){
+  const nText=norm(text);
+  let pos=-1,tok='';
+  for(const t of qt){const p=nText.indexOf(t);if(p>=0&&(pos<0||p<pos)){pos=p;tok=t;}}
+  if(pos<0)pos=0;
+  let start=Math.max(0,pos-55),end=Math.min(text.length,pos+130);
+  let frag=text.slice(start,end);
+  const fN=norm(frag);
+  if(tok){
+    const hp=fN.indexOf(tok);
+    if(hp>=0){
+      let ws=hp; while(ws>0 && /[a-z0-9ñ]/.test(fN[ws-1])) ws--;
+      let we=hp+tok.length; while(we<fN.length && /[a-z0-9ñ]/.test(fN[we])) we++;
+      return (start>0?'… ':'')+esc(frag.slice(0,ws))+'<mark>'+esc(frag.slice(ws,we))+'</mark>'+esc(frag.slice(we))+(end<text.length?' …':'');
+    }
+  }
+  return (start>0?'… ':'')+esc(frag)+(end<text.length?' …':'');
+}
+function renderResults(query, containerId){
+  const cont=document.getElementById(containerId);
+  const res=bm25(query);
+  if(!res.length){ cont.innerHTML=`<div class="noresults">Sin coincidencias para “${esc(query)}”.<br>Prueba con otra palabra (p. ej. <b>garantía</b>, <b>exoneración</b>, <b>comité</b>).</div>`; return; }
+  const top=res.slice(0,14);
+  let html=`<p class="results-meta">${res.length} ${res.length===1?'resultado':'resultados'} · ordenados por relevancia</p>`;
+  for(const {d,qt} of top){
+    if(d.type==='art'){
+      html+=`<button class="result" onclick="showArticle(${d.ref})"><div class="rh"><span class="rn">Art. ${d.ref}</span><span class="rl">${esc(d.sub)}</span></div><div class="rs">${snippet(d.raw,qt)}</div></button>`;
+    }else if(d.type==='anexo'){
+      html+=`<button class="result" onclick="showAnexo(${d.ref})"><div class="rh"><span class="rn ax">${esc(d.label)}</span><span class="rl">${esc(d.sub)}</span></div><div class="rs">${snippet(d.raw,qt)}</div></button>`;
+    }else{
+      html+=`<button class="result" onclick="showDisposiciones()"><div class="rh"><span class="rn ax">${esc(d.label)}</span><span class="rl">${esc(d.sub)}</span></div><div class="rs">${snippet(d.raw,qt)}</div></button>`;
+    }
+  }
+  cont.innerHTML=html;
+}
+
+/* asistente search */
+const TOPICS=["¿Cuándo se exige carta fianza?","Casos de exoneración del proceso","¿Está permitido el fraccionamiento?","Quiénes están impedidos de ser proveedor","Funciones del Comité de Adquisiciones","Plazos de atención de requisiciones","Adelantos en obras","Declaración de desierto"];
+let askTimer=null;
+function renderTopics(){
+  document.getElementById('topic-chips').innerHTML=TOPICS.map(t=>`<button class="topic-chip" onclick="askTopic(this)">${esc(t)}</button>`).join('');
+}
+function askTopic(btn){const q=btn.textContent.trim();document.getElementById('aq').value=q;onAsk();document.getElementById('aq').focus();}
+function onAsk(){
+  const q=document.getElementById('aq').value.trim();
+  document.getElementById('aq-clear').style.display=q?'flex':'none';
+  clearTimeout(askTimer);
+  askTimer=setTimeout(()=>{
+    if(!q){document.getElementById('aq-results').innerHTML='<div class="empty-hint">Los resultados aparecerán aquí, ordenados por relevancia.</div>';return;}
+    renderResults(q,'aq-results');
+  },140);
+}
+function clearAsk(){document.getElementById('aq').value='';document.getElementById('aq-clear').style.display='none';document.getElementById('aq-results').innerHTML='<div class="empty-hint">Los resultados aparecerán aquí, ordenados por relevancia.</div>';document.getElementById('aq').focus();}
+
+/* ===== Reglamento: TOC + rendering ===== */
+function romanTag(id){const m=id.replace('TÍTULO','').trim();return m==='PRELIMINAR'?'P':m;}
+function artFirstWords(a){let s=a.parrafos[0].text.replace(/\s+/g,' ').trim();return s.length>50?s.slice(0,50)+'…':s;}
+function buildTOC(){
+  const toc=document.getElementById('toc');let html='';
+  REGLAMENTO.titulos.forEach((t,ti)=>{
+    const arts=[];t.grupos.forEach(g=>g.articulos.forEach(a=>arts.push(a)));
+    html+=`<div class="toc-grp"><button class="toc-tit" data-ti="${ti}" onclick="toggleTitulo(${ti},event)"><span class="tn">${romanTag(t.id)}</span><span>${esc(t.nombre||t.id)}</span><svg class="cv" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button><div class="toc-arts" id="toc-arts-${ti}">${arts.map(a=>`<button class="toc-art" onclick="showArticle(${a.n})"><span class="an">${a.n}</span><span class="at">${esc(artFirstWords(a))}</span></button>`).join('')}</div></div>`;
+  });
+  html+=`<div class="toc-grp"><button class="toc-tit special" onclick="showDisposiciones()"><span class="tn">D.F.</span><span>Disposiciones Complementarias y Finales</span></button></div>`;
+  REGLAMENTO.anexos.filter(a=>a.titulo).forEach((a,i)=>{const realIdx=REGLAMENTO.anexos.indexOf(a);html+=`<div class="toc-grp"><button class="toc-tit special" onclick="showAnexo(${realIdx})"><span class="tn">A${(i+1).toString().padStart(2,'0')}</span><span>${esc(a.titulo)}</span></button></div>`;});
+  toc.innerHTML=html;
+}
+function toggleTitulo(ti,ev){
+  ev.stopPropagation();const btn=ev.currentTarget;const arts=document.getElementById('toc-arts-'+ti);const wasOpen=arts.classList.contains('open');
+  document.querySelectorAll('.toc-arts.open').forEach(e=>e.classList.remove('open'));document.querySelectorAll('.toc-tit.open').forEach(e=>e.classList.remove('open'));
+  if(!wasOpen){arts.classList.add('open');btn.classList.add('open');}
+  showTitulo(ti);
+}
+function fmtTerm(s){return s.replace(/^([A-ZÁÉÍÓÚÑ][^:]{1,46}):/,'<span class="defn">$1:</span>');}
+function renderParrafos(parrafos){
+  let html='',i=0;
+  while(i<parrafos.length){
+    if(parrafos[i].lvl>0){let lis='';while(i<parrafos.length&&parrafos[i].lvl>0){const sp=parrafos[i];const ind=sp.lvl>=2?' style="margin-left:18px"':'';lis+=`<li${ind}>${fmtTerm(esc(sp.text))}</li>`;i++;}html+=`<ul>${lis}</ul>`;}
+    else{html+=`<p>${fmtTerm(esc(parrafos[i].text))}</p>`;i++;}
+  }
+  return html;
+}
+function articleHTML(n){const a=ART_INDEX[n];return `<div class="article" id="art-${n}"><div class="art-num"><span class="lbl">Art. ${n}</span></div><div class="art-body">${renderParrafos(a.parrafos)}</div></div>`;}
+function closeTocMobile(){const toc=document.getElementById('toc');const tg=document.getElementById('toc-toggle');if(window.innerWidth<=620){toc.classList.add('collapsed');tg.classList.remove('open');}}
+function showTitulo(ti,highlightArt){
+  setView('reglamento');const t=REGLAMENTO.titulos[ti];const c=document.getElementById('reg-content');
+  let html=`<div class="titulo-head"><div class="tt-eyebrow">${esc(t.id)}</div>${t.nombre?`<h2 class="tt">${esc(t.nombre)}</h2>`:''}</div><div class="tt-rule"></div>`;
+  t.grupos.forEach(g=>{if(g.capId)html+=`<div class="cap-head"><span class="cn">${esc(g.capId)}</span>${g.capNombre?'· '+esc(g.capNombre):''}</div>`;g.articulos.forEach(a=>html+=articleHTML(a.n));});
+  c.innerHTML=html;
+  document.querySelectorAll('.toc-tit').forEach(b=>b.classList.remove('active'));
+  const tb=document.querySelector('.toc-tit[data-ti="'+ti+'"]');if(tb)tb.classList.add('active');
+  closeTocMobile();
+  if(highlightArt){const el=document.getElementById('art-'+highlightArt);if(el){el.classList.add('hl');el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.classList.remove('hl'),2600);}}
+  else c.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showArticle(n){
+  const meta=ART_INDEX[n];if(!meta)return;
+  document.querySelectorAll('.toc-arts.open').forEach(e=>e.classList.remove('open'));document.querySelectorAll('.toc-tit.open').forEach(e=>e.classList.remove('open'));
+  const arts=document.getElementById('toc-arts-'+meta.tIdx);const btn=document.querySelector('.toc-tit[data-ti="'+meta.tIdx+'"]');
+  if(arts)arts.classList.add('open');if(btn)btn.classList.add('open');
+  showTitulo(meta.tIdx,n);
+}
+function showDisposiciones(){
+  setView('reglamento');const c=document.getElementById('reg-content');
+  let html=`<div class="titulo-head"><div class="tt-eyebrow">Disposiciones</div><h2 class="tt">Disposiciones Complementarias y Finales</h2></div><div class="tt-rule"></div>`;
+  REGLAMENTO.disposiciones.forEach(d=>{html+=`<div class="article"><div class="art-num"><span class="lbl" style="background:var(--orange)">${esc(d.label.slice(0,4))}</span></div><div class="art-body"><p><span class="defn">${esc(d.label)}.</span> ${fmtTerm(esc(d.text))}</p></div></div>`;});
+  c.innerHTML=html;document.querySelectorAll('.toc-tit').forEach(b=>b.classList.remove('active'));closeTocMobile();c.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showAnexo(idx){
+  setView('reglamento');const a=REGLAMENTO.anexos[idx];const c=document.getElementById('reg-content');
+  let blocks=[a];for(let j=idx+1;j<REGLAMENTO.anexos.length;j++){if(REGLAMENTO.anexos[j].titulo)break;blocks.push(REGLAMENTO.anexos[j]);}
+  let html=`<div class="titulo-head"><div class="tt-eyebrow">Anexo</div><h2 class="tt">${esc(a.titulo.replace(/^Anexo\s*\d+\.\s*/,''))}</h2></div><div class="tt-rule"></div><div class="anexo-block">`;
+  blocks.forEach(b=>{if(b.rows&&b.rows.length){const h=b.rows[0],body=b.rows.slice(1);html+=`<div class="ax-scroll"><table class="ax"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(cd=>`<td>${esc(cd)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}});
+  html+=`</div>`;c.innerHTML=html;document.querySelectorAll('.toc-tit').forEach(b=>b.classList.remove('active'));closeTocMobile();c.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* reglamento search */
+let regTimer=null;
+function onRegSearch(){
+  const q=document.getElementById('rq').value.trim();
+  document.getElementById('rq-clear').style.display=q?'flex':'none';
+  clearTimeout(regTimer);
+  regTimer=setTimeout(()=>{ if(!q){showTitulo(0);return;} renderResults(q,'reg-content'); setView('reglamento'); },150);
+}
+function clearRegSearch(){document.getElementById('rq').value='';document.getElementById('rq-clear').style.display='none';showTitulo(0);}
+function toggleTocMobile(){const toc=document.getElementById('toc');const tg=document.getElementById('toc-toggle');const open=!toc.classList.contains('collapsed');if(open){toc.classList.add('collapsed');tg.classList.remove('open');}else{toc.classList.remove('collapsed');tg.classList.add('open');}}
+
+/* ===== Init ===== */
+renderRail();
+renderTopics();
+renderCalc();
+buildTOC();
+showTitulo(0);
+setView('asistente');
+if(window.innerWidth<=620){document.getElementById('toc').classList.add('collapsed');}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (err) {
+      console.warn('No se pudo registrar el service worker:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
